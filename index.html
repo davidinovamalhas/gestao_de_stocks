@@ -244,6 +244,15 @@
     .et-rodape .qr-legenda { font-size: 10pt; text-align:left; }
     .etiqueta.retrato .et-rodape canvas.qr-code { width: 24mm; height: 24mm; }
 
+    .os-resumo { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
+    .os-resumo .os-kpi { background:#f0f4f8; border:1px solid #dde3ea; border-radius:8px; padding:8px 14px; font-size:14px; color:#2c3e50; }
+    .os-resumo .os-kpi b { font-size:18px; display:block; }
+    .os-filtro-titulo { font-weight:bold; margin-top:12px; color:#2c3e50; }
+    .chip small { font-weight:normal; opacity:.8; }
+    .chip.cor-ativo { background:#8e44ad; border-color:#8e44ad; color:#fff; }
+    .os-tabela td.os-qtd { font-weight:bold; white-space:nowrap; }
+    .os-tabela .os-obs { color:#666; font-size:12px; }
+    .os-tabela tr.os-grupo td { background:#e3edf6; color:#103e62; font-weight:bold; }
     #areaImpressao { display: none; }
     /* Em monitores largos, usar toda a área disponível; em telemóveis, permitir deslocação apenas quando necessário. */
     @media (min-width: 1100px) {
@@ -318,6 +327,8 @@
             <button class="menu-item" onclick="ir('listagens')"><span class="ico">📊</span>Listagens<small>Stock, histórico e exportação</small></button>
             <button class="menu-item" onclick="ir('historico-artigo')"><span class="ico">🧾</span>Histórico por artigo<small>Todos os movimentos de um artigo</small></button>
             <button class="menu-item" onclick="ir('etiquetas')"><span class="ico">🖨️</span>Etiquetas<small>Imprimir etiquetas A5</small></button>
+            <button class="menu-item" onclick="ir('outros')"><span class="ico">🧵</span>Outros Stocks de Fios e Malhas<small>Registar stocks temporários e de clientes</small></button>
+            <button class="menu-item" onclick="ir('outros-listagens')"><span class="ico">📑</span>Listagens · Outros Stocks<small>Listagem independente, filtros e impressão</small></button>
         </div>
     </section>
 
@@ -496,6 +507,76 @@
         </div>
     </section>
 
+    <!-- ============ OUTROS STOCKS DE FIOS E MALHAS ============ -->
+    <section id="pg-outros" class="pagina">
+        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">🧵 Outros Stocks de Fios e Malhas</span></div>
+        <div class="card">
+            <p class="nota">Área independente: stocks temporários, de clientes ou sacos de fio soltos. Não entram nos stocks normais nem nos movimentos. Quando o artigo for usado, carregue em "✔ Usado" para eliminar a linha.</p>
+            <div class="barra-lista">
+                <button class="btn grande" onclick="osAbrirForm()">➕ Novo registo</button>
+                <button class="btn azul" onclick="ir('outros-listagens')">📑 Ir para as listagens</button>
+            </div>
+
+            <div class="painel" id="painelOutros" style="display:none">
+                <h2 id="osTituloForm">Novo registo</h2>
+                <input type="hidden" id="osId">
+                <div class="row">
+                    <div class="form-group"><label for="osArtigo">Artigo *</label><input type="text" id="osArtigo" list="osListaArtigos" maxlength="120" placeholder="Ex.: Algodão penteado Nm 30" autocomplete="off"></div>
+                    <div class="form-group"><label for="osTipo">Tipo</label><select id="osTipo"><option>Fio</option><option>Malha</option></select></div>
+                    <div class="form-group"><label for="osCliente">Cliente</label><input type="text" id="osCliente" list="osListaClientes" maxlength="120" placeholder="Vazio = stock nosso" autocomplete="off"></div>
+                </div>
+                <div class="row">
+                    <div class="form-group"><label for="osData">Data *</label><input type="date" id="osData"></div>
+                    <div class="form-group"><label for="osCor">Cor</label><input type="text" id="osCor" list="osListaCores" maxlength="60" autocomplete="off"></div>
+                    <div class="form-group"><label for="osQtd">Quantidade *</label><input type="number" id="osQtd" min="0" step="0.1" value="1"></div>
+                    <div class="form-group"><label for="osUnidade">Unidade</label><select id="osUnidade"><option>Kg</option><option>Un</option><option>Mt</option><option>Cx</option></select></div>
+                </div>
+                <div class="row">
+                    <div class="form-group"><label for="osLocal">Localização</label><input type="text" id="osLocal" list="osListaLocais" maxlength="120" autocomplete="off"></div>
+                    <div class="form-group"><label for="osObs">Observações</label><input type="text" id="osObs" maxlength="300" placeholder="Ex.: saco aberto, sobra da encomenda..."></div>
+                </div>
+                <div class="acoes">
+                    <button class="btn" id="btnGuardarOutros" onclick="osGuardar()">Guardar</button>
+                    <button class="btn cinza" onclick="osFecharForm()">Cancelar</button>
+                </div>
+            </div>
+
+            <h2>Stocks registados</h2>
+            <div class="row">
+                <div><label for="osPesq">Pesquisar</label><input type="search" id="osPesq" placeholder="🔎 Artigo, cliente, cor, localização..." oninput="osRender('os')"></div>
+                <div><label for="osFiltroTipo">Tipo</label><select id="osFiltroTipo" onchange="osRender('os')"><option value="">Fios e malhas</option><option>Fio</option><option>Malha</option></select></div>
+                
+            </div>
+            <div class="os-filtro-titulo">Filtrar por cliente</div>
+            <div class="chips" id="osChipsCliente"></div>
+            <div class="os-filtro-titulo">Filtrar por cor</div>
+            <div class="chips" id="osChipsCor"></div>
+            <div class="os-resumo" id="osResumo"></div>
+            <div id="osTabela" class="os-tabela"></div>
+        </div>
+        <datalist id="osListaArtigos"></datalist><datalist id="osListaClientes"></datalist><datalist id="osListaCores"></datalist><datalist id="osListaLocais"></datalist>
+    </section>
+
+    <!-- ============ LISTAGENS · OUTROS STOCKS ============ -->
+    <section id="pg-outros-listagens" class="pagina">
+        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">📑 Listagens · Outros Stocks de Fios e Malhas</span></div>
+        <div class="card">
+            <h2>Listagem</h2>
+            <div class="row">
+                <div><label for="olPesq">Pesquisar</label><input type="search" id="olPesq" placeholder="🔎 Artigo, cliente, cor, localização..." oninput="osRender('ol')"></div>
+                <div><label for="olFiltroTipo">Tipo</label><select id="olFiltroTipo" onchange="osRender('ol')"><option value="">Fios e malhas</option><option>Fio</option><option>Malha</option></select></div>
+                <div><label for="olAgrupar">Agrupar por</label><select id="olAgrupar" onchange="osRender(&#39;ol&#39;)"><option value="">Sem agrupamento</option><option value="cliente">Cliente</option><option value="cor">Cor</option></select></div>
+            </div>
+            <div class="os-filtro-titulo">Filtrar por cliente</div>
+            <div class="chips" id="olChipsCliente"></div>
+            <div class="os-filtro-titulo">Filtrar por cor</div>
+            <div class="chips" id="olChipsCor"></div>
+            <div class="os-resumo" id="olResumo"></div>
+            <div id="olTabela" class="os-tabela"></div>
+            <div class="acoes"><button class="btn azul" onclick="osExportarCSV()">⬇️ Exportar CSV</button><button class="btn cinza" onclick="osImprimir()">🖨️ Imprimir listagem</button></div>
+        </div>
+    </section>
+
     <!-- ============ ETIQUETAS ============ -->
     <section id="pg-etiquetas" class="pagina">
         <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">🖨️ Etiquetas</span></div>
@@ -605,7 +686,7 @@
     let erroHistorico = '';
     let contagens = {};       // contagens de inventário (id -> valor)
     let mensagemTimer = null;
-    const PAGINAS = ['inicio', 'artigos', 'movimentos', 'inventario', 'listagens', 'historico-artigo', 'etiquetas'];
+    const PAGINAS = ['inicio', 'artigos', 'movimentos', 'inventario', 'listagens', 'historico-artigo', 'etiquetas', 'outros', 'outros-listagens'];
     const colator = new Intl.Collator('pt', { numeric: true, sensitivity: 'base' });
     const SEM_CAT = '__sem__';
 
@@ -689,8 +770,10 @@
         document.getElementById('pg-' + pagina).classList.add('ativa');
         if (guardarHistorico && location.hash !== '#' + pagina) location.hash = pagina;
         window.scrollTo(0, 0);
-        if (pagina !== 'inicio') carregarDados();
+        const independente = pagina === 'outros' || pagina === 'outros-listagens';
+        if (pagina !== 'inicio' && !independente) carregarDados();
         if (pagina === 'listagens' && document.getElementById('listModo').value === 'historico') carregarHistorico();
+        if (independente) osCarregar();
     }
     window.addEventListener('hashchange', () => ir(location.hash.replace('#', '') || 'inicio', false));
 
@@ -1791,6 +1874,171 @@
         setTimeout(() => window.print(), 250);
     }
     window.addEventListener('afterprint', () => { document.getElementById('areaImpressao').innerHTML = ''; document.getElementById('estiloPagina').textContent = ''; });
+
+
+    /* ---------- OUTROS STOCKS DE FIOS E MALHAS (independente do resto da aplicação) ---------- */
+    let osDados = [];
+    const osFiltro = { os: { cliente: '', cor: '' }, ol: { cliente: '', cor: '' } };
+    const OS_SEM_CLIENTE = '__nosso__', OS_SEM_COR = '__semcor__';
+    const osChave = v => String(v || '').trim().toLowerCase();
+    const osClienteDe = r => String(r.cliente || '').trim() || OS_SEM_CLIENTE;
+    const osCorDe = r => String(r.cor || '').trim() || OS_SEM_COR;
+    const osRotuloCliente = v => v === OS_SEM_CLIENTE ? 'Stock próprio' : v;
+    const osRotuloCor = v => v === OS_SEM_COR ? 'Sem cor' : v;
+    const osPaginaAtiva = () => document.getElementById('pg-outros-listagens').classList.contains('ativa') ? 'ol' : 'os';
+    function osDataPT(d) { if (!d) return ''; const [y, m, dia] = String(d).slice(0, 10).split('-'); return `${dia}/${m}/${y}`; }
+
+    async function osCarregar() {
+        const { data, error } = await _supabase.from('outros_stocks').select('*').order('data', { ascending: false }).order('created_at', { ascending: false });
+        if (error) {
+            console.error(error);
+            osDados = [];
+            const falta = /outros_stocks|schema cache|does not exist|relation/i.test(String(error.message || ''));
+            mostrarMensagem(falta ? 'Falta criar a tabela "outros_stocks" no Supabase: execute o ficheiro criar_outros_stocks.sql no SQL Editor.' : 'Erro ao carregar: ' + (error.message || 'falha de ligação.'), 'erro');
+        } else osDados = data || [];
+        osRenderTudo();
+    }
+    function osRenderTudo() { osRender('os'); osRender('ol'); }
+
+    // "ignorar" permite contar os botões de um grupo sem aplicar o seu próprio filtro
+    function osFiltrados(p, ignorar) {
+        const q = osChave(document.getElementById(p + 'Pesq').value), tipo = document.getElementById(p + 'FiltroTipo').value, f = osFiltro[p];
+        return osDados.filter(r => {
+            if (tipo && r.tipo !== tipo) return false;
+            if (ignorar !== 'cliente' && f.cliente && osChave(osClienteDe(r)) !== osChave(f.cliente)) return false;
+            if (ignorar !== 'cor' && f.cor && osChave(osCorDe(r)) !== osChave(f.cor)) return false;
+            if (q && !osChave([r.artigo, r.tipo, r.cliente, r.cor, r.localizacao, r.observacoes].join(' ')).includes(q)) return false;
+            return true;
+        });
+    }
+    function osContar(lista, fn, rotulo) {
+        const mapa = new Map();
+        lista.forEach(r => { const v = fn(r), k = osChave(v); if (!mapa.has(k)) mapa.set(k, { v, n: 0 }); mapa.get(k).n++; });
+        return [...mapa.values()].sort((a, b) => colator.compare(rotulo(a.v), rotulo(b.v)));
+    }
+    function osChips(p, id, itens, atual, tipo, rotulo, classeAtivo) {
+        const total = itens.reduce((t, i) => t + i.n, 0);
+        document.getElementById(p + id).innerHTML = `<button type="button" class="chip ${!atual ? classeAtivo : ''}" onclick="osSetFiltro('${p}','${tipo}','')">Todos <small>(${total})</small></button>` +
+            itens.map(i => `<button type="button" class="chip ${atual && osChave(atual) === osChave(i.v) ? classeAtivo : ''}" data-v="${esc(i.v)}" onclick="osSetFiltro('${p}','${tipo}', this.dataset.v)">${esc(rotulo(i.v))} <small>(${i.n})</small></button>`).join('');
+    }
+    function osSetFiltro(p, tipo, valor) {
+        const f = osFiltro[p];
+        f[tipo] = (osChave(f[tipo]) === osChave(valor)) ? '' : valor;
+        osRender(p);
+    }
+    function osLinha(r, acoes) {
+        return `<tr><td><b>${esc(r.artigo)}</b> <span class="tag">${esc(r.tipo || 'Fio')}</span>${r.observacoes ? `<div class="os-obs">${esc(r.observacoes)}</div>` : ''}</td>` +
+            `<td>${esc(osRotuloCliente(osClienteDe(r)))}</td><td>${osDataPT(r.data)}</td><td>${esc(r.cor || '-')}</td>` +
+            `<td class="os-qtd">${fmt(r.quantidade)} ${esc(r.unidade || 'Kg')}</td><td>${esc(r.localizacao || '-')}</td>` +
+            (acoes ? `<td><button class="btn pequeno azul" onclick="osEditar('${esc(r.id)}')">Editar</button> <button class="btn pequeno vermelho" onclick="osUsado('${esc(r.id)}')">✔ Usado</button></td>` : '') + '</tr>';
+    }
+    function osRender(p) {
+        const f = osFiltro[p];
+        // Se o filtro escolhido já não existir nos dados, limpa-o
+        if (f.cliente && !osDados.some(r => osChave(osClienteDe(r)) === osChave(f.cliente))) f.cliente = '';
+        if (f.cor && !osDados.some(r => osChave(osCorDe(r)) === osChave(f.cor))) f.cor = '';
+        osChips(p, 'ChipsCliente', osContar(osFiltrados(p, 'cliente'), osClienteDe, osRotuloCliente), f.cliente, 'cliente', osRotuloCliente, 'ativo');
+        osChips(p, 'ChipsCor', osContar(osFiltrados(p, 'cor'), osCorDe, osRotuloCor), f.cor, 'cor', osRotuloCor, 'cor-ativo');
+
+        if (p === 'os') {   // sugestões do formulário
+            const unicos = fn => [...new Map(osDados.map(r => [osChave(fn(r)), String(fn(r) || '').trim()]).filter(([k]) => k)).values()].sort(colator.compare);
+            const dl = (id, arr) => { document.getElementById(id).innerHTML = arr.map(v => `<option value="${esc(v)}"></option>`).join(''); };
+            dl('osListaArtigos', unicos(r => r.artigo)); dl('osListaClientes', unicos(r => r.cliente)); dl('osListaCores', unicos(r => r.cor)); dl('osListaLocais', unicos(r => r.localizacao));
+        }
+
+        const lista = osFiltrados(p);
+        const somar = l => { const t = {}; l.forEach(r => { const u = r.unidade || 'Kg'; t[u] = (t[u] || 0) + (Number(r.quantidade) || 0); }); return t; };
+        const txtTot = t => Object.entries(t).map(([u, v]) => `${fmt(v)} ${u}`).join(' + ') || '0.0';
+        document.getElementById(p + 'Resumo').innerHTML = `<div class="os-kpi"><b>${lista.length}</b>registo(s)</div>` +
+            Object.entries(somar(lista)).map(([u, t]) => `<div class="os-kpi"><b>${fmt(t)} ${esc(u)}</b>total</div>`).join('');
+
+        const el = document.getElementById(p + 'Tabela');
+        if (!lista.length) { el.innerHTML = '<p class="nota">' + (osDados.length ? 'Nenhum registo com estes filtros.' : 'Ainda não há registos.') + '</p>'; return; }
+        const acoes = p === 'os', ncol = acoes ? 7 : 6;
+        const cab = `<tr><th>Artigo</th><th>Cliente</th><th>Data</th><th>Cor</th><th>Qtd</th><th>Localização</th>${acoes ? '<th>Ações</th>' : ''}</tr>`;
+        const agrupar = p === 'ol' ? document.getElementById('olAgrupar').value : '';
+        let corpo;
+        if (agrupar) {
+            const fn = agrupar === 'cliente' ? osClienteDe : osCorDe, rot = agrupar === 'cliente' ? osRotuloCliente : osRotuloCor;
+            const grupos = new Map();
+            lista.forEach(r => { const k = osChave(fn(r)); if (!grupos.has(k)) grupos.set(k, { nome: rot(fn(r)), itens: [] }); grupos.get(k).itens.push(r); });
+            corpo = [...grupos.values()].sort((a, b) => colator.compare(a.nome, b.nome)).map(g =>
+                `<tr class="os-grupo"><td colspan="${ncol}">${esc(g.nome)} · ${g.itens.length} registo(s) · ${esc(txtTot(somar(g.itens)))}</td></tr>` + g.itens.map(r => osLinha(r, acoes)).join('')).join('');
+        } else corpo = lista.map(r => osLinha(r, acoes)).join('');
+        el.innerHTML = `<div class="table-wrap"><table>${cab}${corpo}</table></div>`;
+    }
+
+    function osAbrirForm(r) {
+        const f = osFiltro.os;
+        document.getElementById('painelOutros').style.display = 'block';
+        document.getElementById('osTituloForm').textContent = r ? 'Editar registo' : 'Novo registo';
+        document.getElementById('osId').value = r ? r.id : '';
+        document.getElementById('osArtigo').value = r ? (r.artigo || '') : '';
+        document.getElementById('osTipo').value = r ? (r.tipo || 'Fio') : 'Fio';
+        document.getElementById('osCliente').value = r ? (r.cliente || '') : (f.cliente && f.cliente !== OS_SEM_CLIENTE ? f.cliente : '');
+        document.getElementById('osData').value = r ? String(r.data || '').slice(0, 10) : new Date().toISOString().slice(0, 10);
+        document.getElementById('osCor').value = r ? (r.cor || '') : (f.cor && f.cor !== OS_SEM_COR ? f.cor : '');
+        document.getElementById('osQtd').value = r ? r.quantidade : '1';
+        document.getElementById('osUnidade').value = r ? (r.unidade || 'Kg') : 'Kg';
+        document.getElementById('osLocal').value = r ? (r.localizacao || '') : '';
+        document.getElementById('osObs').value = r ? (r.observacoes || '') : '';
+        document.getElementById('painelOutros').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('osArtigo').focus();
+    }
+    function osFecharForm() { document.getElementById('painelOutros').style.display = 'none'; document.getElementById('osId').value = ''; }
+    function osEditar(id) { const r = osDados.find(x => String(x.id) === String(id)); if (r) osAbrirForm(r); }
+
+    async function osGuardar() {
+        const id = document.getElementById('osId').value, artigo = val('osArtigo'), qtd = decimalUmaCasa(document.getElementById('osQtd').value), data = document.getElementById('osData').value;
+        if (!artigo) { mostrarMensagem('Indique o artigo.', 'erro'); return; }
+        if (!data) { mostrarMensagem('Indique a data.', 'erro'); return; }
+        if (!Number.isFinite(qtd) || qtd < 0) { mostrarMensagem('Indique uma quantidade válida.', 'erro'); return; }
+        const dados = { artigo, tipo: document.getElementById('osTipo').value, cliente: valOuNull('osCliente'), data, cor: valOuNull('osCor'),
+            quantidade: qtd, unidade: document.getElementById('osUnidade').value, localizacao: valOuNull('osLocal'), observacoes: valOuNull('osObs') };
+        const btn = document.getElementById('btnGuardarOutros'); btn.disabled = true;
+        try {
+            const { error } = id ? await _supabase.from('outros_stocks').update(dados).eq('id', id) : await _supabase.from('outros_stocks').insert(dados);
+            if (error) throw error;
+            mostrarMensagem(id ? 'Registo atualizado.' : 'Registo criado.');
+            osFecharForm();
+            await osCarregar();
+        } catch (err) {
+            console.error(err);
+            mostrarMensagem('Não foi possível guardar: ' + (err.message || 'erro desconhecido'), 'erro');
+        } finally { btn.disabled = false; }
+    }
+    // Quando o artigo é usado, a linha é eliminada
+    async function osUsado(id) {
+        const r = osDados.find(x => String(x.id) === String(id));
+        if (!r || !confirm(`Artigo usado? A linha será eliminada.\n\n${r.artigo}${r.cliente ? ' · ' + r.cliente : ''}${r.cor ? ' · ' + r.cor : ''}\n${fmt(r.quantidade)} ${r.unidade || 'Kg'}`)) return;
+        const { error } = await _supabase.from('outros_stocks').delete().eq('id', id);
+        if (error) { mostrarMensagem('Não foi possível eliminar: ' + error.message, 'erro'); return; }
+        mostrarMensagem('Registo eliminado.');
+        await osCarregar();
+    }
+    function osExportarCSV() {
+        const lista = osFiltrados('ol');
+        if (!lista.length) { mostrarMensagem('Não há dados para exportar.', 'erro'); return; }
+        const cel = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const linhas = [['Artigo', 'Tipo', 'Cliente', 'Data', 'Cor', 'Quantidade', 'Unidade', 'Localização', 'Observações'],
+            ...lista.map(r => [r.artigo, r.tipo, r.cliente, osDataPT(r.data), r.cor, r.quantidade, r.unidade, r.localizacao, r.observacoes])];
+        const blob = new Blob(['﻿' + linhas.map(l => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = 'outros_stocks_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); URL.revokeObjectURL(a.href);
+    }
+    function osImprimir() {
+        osRender('ol');
+        const tab = document.querySelector('#olTabela table');
+        if (!tab) { mostrarMensagem('Não há dados para imprimir.', 'erro'); return; }
+        const f = osFiltro.ol;
+        const filtros = [f.cliente && 'Cliente: ' + osRotuloCliente(f.cliente), f.cor && 'Cor: ' + osRotuloCor(f.cor)].filter(Boolean).join(' · ');
+        const resumo = [...document.querySelectorAll('#olResumo .os-kpi')].map(k => k.textContent.replace(/\s+/g, ' ')).join(' · ');
+        const area = document.getElementById('areaImpressao');
+        area.innerHTML = `<div class="print-listagem-doc"><h1>Inova Malhas · Outros Stocks de Fios e Malhas</h1><p class="pl-resumo">${esc(resumo)}${filtros ? ' · ' + esc(filtros) : ''} · ${esc(new Date().toLocaleString('pt-PT'))}</p></div>`;
+        area.firstElementChild.appendChild(tab.cloneNode(true));
+        document.getElementById('estiloPagina').textContent = '@page { size: A4 landscape; margin: 10mm; }';
+        setTimeout(() => window.print(), 250);
+    }
 
     /* ---------- Arranque ---------- */
     desenharLogo();
