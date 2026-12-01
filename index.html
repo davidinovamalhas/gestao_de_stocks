@@ -420,6 +420,7 @@
                     </div>
                 </div>
                 <div class="form-group"><label id="movQtdLabel" for="movQtd">Quantidade a sair do armazém</label><input type="number" id="movQtd" min="0" step="0.1" value="1" oninput="atualizarProjecaoMovimento()"></div>
+                <div class="form-group"><label for="movData">Data do movimento</label><input type="date" id="movData"><div class="nota" style="margin-top:4px">Pode indicar uma data anterior.</div></div>
                 <div class="form-group"><label>Stock disponível (orientação)</label><div id="movStockAtual" class="stock-protegido" aria-readonly="true">Selecione um artigo<small>Campo protegido — não editável</small></div></div>
             </div>
             <div class="production-return-box" id="painelRetornoProducao">
@@ -468,6 +469,11 @@
                 <button class="btn azul" onclick="imprimirEtiquetaMovimento()">🖨️ Imprimir etiqueta A5</button>
             </div>
             <p class="nota">Na saída normal indique apenas a quantidade que sai do armazém. Na saída para produção indique a quantidade que sai e a quantidade que será gasta na encomenda; a diferença fica registada como inventário localizado em Produção.</p>
+        </div>
+        <div class="card">
+            <h2>Últimos movimentos</h2>
+            <p class="nota">Toque em "Editar" para corrigir a data, a quantidade, o lote ou outros dados de um movimento.</p>
+            <div id="movUltimos"></div>
         </div>
     </section>
 
@@ -770,6 +776,7 @@
         if (!PAGINAS.includes(pagina)) pagina = 'inicio';
         if (guardarHistorico) {
             if (pagina === 'movimentos' && !manterArtigoMov) document.getElementById('movArtigo').value = '';
+            if (pagina === 'movimentos') definirDataMovimentoHoje();
             if (pagina === 'etiquetas') { document.getElementById('etArtigo').value = ''; etPreencher(); atualizarPreview(); }
             manterArtigoMov = false;
         }
@@ -830,7 +837,7 @@
     function renderTudo() {
         preencherCategorias();
         preencherSugestoes();
-        renderArtigos(); renderListagem(); renderInventario(); preencherHistoricoArtigo();
+        renderArtigos(); renderListagem(); renderInventario(); preencherHistoricoArtigo(); renderUltimosMovimentos();
         preencherSelects();
         etPreencherSeVazio();
         atualizarPreview();
@@ -1283,6 +1290,32 @@
         atualizarProjecaoMovimento();
     }
 
+    /* ---------- Datas dos movimentos ---------- */
+    function dataLocalISO(d) {
+        const x = new Date(d), p = n => String(n).padStart(2, '0');
+        return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
+    }
+    function hojeISO() { return dataLocalISO(new Date()); }
+    // Data escolhida + hora de "base" (por omissão, agora), para manter a ordem dos movimentos no mesmo dia
+    function createdAtParaData(dataStr, base) {
+        const b = base ? new Date(base) : new Date(), [y, m, d] = dataStr.split('-').map(Number);
+        return new Date(y, m - 1, d, b.getHours(), b.getMinutes(), b.getSeconds()).toISOString();
+    }
+    function definirDataMovimentoHoje() {
+        const el = document.getElementById('movData');
+        if (el) { el.max = hojeISO(); el.value = hojeISO(); }
+    }
+    function renderUltimosMovimentos() {
+        const div = document.getElementById('movUltimos');
+        if (!div) return;
+        const lista = cacheMov.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 20);
+        if (!lista.length) { div.innerHTML = '<p class="alerta-vazio">Sem movimentos.</p>'; return; }
+        div.innerHTML = '<div class="table-wrap"><table><tr><th>Data</th><th>Artigo</th><th>Tipo</th><th>Qtd</th><th>Lote</th><th>Ações</th></tr>' +
+            lista.map(m => `<tr><td>${esc(new Date(m.created_at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}</td><td><b>${esc(m.artigo || '-')}</b></td>` +
+                `<td class="tipo-${esc(m.tipo_operacao === 'producao' ? 'producao' : m.tipo)}">${esc(rotuloMov(m))}</td><td>${fmt(m.quantidade)}</td><td>${esc(m.lote || '-')}</td>` +
+                `<td><button class="btn pequeno azul" onclick="abrirEditorMovimento('${esc(m.id)}')">Editar</button></td></tr>`).join('') + '</table></div>';
+    }
+
     /* ---------- MOVIMENTOS ---------- */
     function lerQtdMov() {
         return decimalUmaCasa(document.getElementById('movQtd').value);
@@ -1298,6 +1331,9 @@
         const tipo = tipoMov();
         const quantidade = lerQtdMov();
         const c = camposMov();
+        const dataMov = document.getElementById('movData').value || hojeISO();
+        if (dataMov > hojeISO()) { mostrarMensagem('A data do movimento não pode ser posterior a hoje.', 'erro'); return; }
+        const retroativo = dataMov !== hojeISO();
 
         if (!id) { mostrarMensagem('Selecione um artigo (crie-o primeiro em "Artigos").', 'erro'); return; }
         if (!Number.isFinite(quantidade) || quantidade <= 0) { mostrarMensagem('Indique uma quantidade válida, superior a zero.', 'erro'); return; }
@@ -1350,6 +1386,7 @@
                     let registo = { artigo_id: String(id), artigo: atual.artigo, categoria: atual.categoria || null,
                         tipo: tipo === 'producao' ? 'saida' : tipo, quantidade, stock_antes: stockAntes, stock_depois: stockDepois,
                         fornecedor: c.fornecedor, lote: c.lote, localizacao: c.localizacao, ...extra };
+                    if (retroativo) registo.created_at = createdAtParaData(dataMov);
                     const { error: eM } = await _supabase.from('movimentos').insert(registo);
                     if (eM) {
                         console.error(eM);
@@ -1360,10 +1397,13 @@
                         throw new Error('Não foi possível gravar o movimento: ' + (eM.message || 'erro desconhecido') + detalhe);
                     }
 
-                    mostrarMensagem(`${entradaProducao ? 'Entrada da produção' : retorno ? 'Retorno da produção' : consumo ? 'Consumo direto da produção' : tipo === 'entrada' ? 'Entrada' : tipo === 'producao' ? 'Saída para produção' : 'Saída'} registada: "${nomeCompleto(atual)}" ${fmt(stockAntes)} → ${fmt(stockDepois)}.`);
+                    // Se existir um ajuste de inventário posterior à data lançada, o stock tem de ser recalculado por ordem cronológica
+                    if (retroativo && cacheMov.some(x => String(x.artigo_id) === String(id) && x.tipo === 'ajuste' && dataLocalISO(x.created_at) > dataMov)) await recalcularStockArtigo(id);
+                    mostrarMensagem(`${entradaProducao ? 'Entrada da produção' : retorno ? 'Retorno da produção' : consumo ? 'Consumo direto da produção' : tipo === 'entrada' ? 'Entrada' : tipo === 'producao' ? 'Saída para produção' : 'Saída'} registada${retroativo ? ' com data ' + dataMov.split('-').reverse().join('/') : ''}: "${nomeCompleto(atual)}" ${fmt(stockAntes)} → ${fmt(stockDepois)}.`);
 
                     const imprimir = document.getElementById('movImprimirAuto').checked;
                     const dadosEtiqueta = { ...atual, stock_atual: stockDepois, fornecedor: c.fornecedor, lote: c.lote, armazem: c.localizacao };
+                    definirDataMovimentoHoje();
                     document.getElementById('movQtd').value = '1';
                     document.getElementById('movQtdGasta').value = '1';
                     document.getElementById('movFioProducao').checked = false;
@@ -1645,13 +1685,15 @@
         document.getElementById('editorMovTipo').value = tipoEditorDoMovimento(m);
         document.getElementById('editorMovQtd').value = Number(m.quantidade) || 0;
         document.getElementById('editorMovGasta').value = m.tipo_operacao === 'producao' ? (Number(m.quantidade_gasta) || 0) : '';
+        const dEd = document.getElementById('editorMovData');
+        dEd.max = hojeISO(); dEd.value = m.created_at ? dataLocalISO(m.created_at) : hojeISO();
         document.getElementById('editorMovFornecedor').value = m.fornecedor || '';
         document.getElementById('editorMovLote').value = m.lote || '';
         document.getElementById('editorMovLocal').value = m.localizacao || '';
         document.getElementById('editorMovMeta').innerHTML = `<b>${esc(m.artigo || '-')}</b> · ${esc(rotuloMov(m))} · ${m.created_at ? esc(new Date(m.created_at).toLocaleString('pt-PT')) : ''}`;
         document.getElementById('editorMovAviso').textContent = m.tipo === 'ajuste'
             ? 'Este é um ajuste de inventário. A quantidade do ajuste não altera o stock; para corrigir o stock, faça um novo ajuste no Inventário.'
-            : 'Ao guardar, o stock do artigo será recalculado com base em todos os movimentos. A data original do movimento será mantida.';
+            : 'Ao guardar, o stock do artigo será recalculado com base em todos os movimentos. Pode alterar a data; a hora original é mantida.';
         atualizarEditorTipoMovimento();
         document.getElementById('editorMovimento').classList.add('visivel');
     }
@@ -1690,6 +1732,10 @@
         dados.quantidade_producao = tipoEditado === 'producao' ? qtd - gasta : ['retorno_producao', 'entrada_producao', 'consumo_producao'].includes(tipoEditado) ? qtd : null;
         dados.previsao_sobra = tipoEditado === 'producao' ? qtd - gasta : null;
         dados.localizacao_producao = ['producao', 'retorno_producao', 'entrada_producao', 'consumo_producao'].includes(tipoEditado) ? 'Produção' : null;
+        const novaData = document.getElementById('editorMovData').value;
+        if (!novaData) { mostrarMensagem('Indique a data do movimento.', 'erro'); return; }
+        if (novaData > hojeISO()) { mostrarMensagem('A data do movimento não pode ser posterior a hoje.', 'erro'); return; }
+        if (m.created_at && novaData !== dataLocalISO(m.created_at)) dados.created_at = createdAtParaData(novaData, m.created_at);
         btn.disabled = true;
         try {
             let pedido = _supabase.from('movimentos').update(dados);
@@ -2049,6 +2095,7 @@
 
     /* ---------- Arranque ---------- */
     desenharLogo();
+    definirDataMovimentoHoje();
     document.getElementById('authPassword').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
     document.getElementById('movArtigo').addEventListener('change', atualizarStockMovimento);
     document.getElementById('movQtd').addEventListener('input', () => selecionarCamadaMovimento(false));
@@ -2063,6 +2110,7 @@
             <div class="editor-topo"><h2 id="tituloEditorMovimento">Editar movimento</h2><button class="btn pequeno cinza" onclick="fecharEditorMovimento()">Fechar</button></div>
             <div id="editorMovMeta" class="editor-meta"></div>
             <input type="hidden" id="editorMovId">
+            <div class="form-group"><label for="editorMovData">Data do movimento</label><input type="date" id="editorMovData"></div>
             <div class="form-group"><label for="editorMovTipo">Tipo de movimento</label>
                 <select id="editorMovTipo" onchange="atualizarEditorTipoMovimento()">
                     <option value="entrada">Entrada</option>
