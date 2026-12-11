@@ -483,7 +483,7 @@
             </div>
             <div class="row">
                 <div class="form-group"><label for="movOrient">Orientação da etiqueta</label>
-                    <select id="movOrient"><option value="paisagem">A5 horizontal</option><option value="retrato">A5 vertical</option></select></div>
+                    <select id="movOrient"><option value="retrato">A5 vertical</option><option value="paisagem">A5 horizontal</option></select></div>
                 <div class="form-group"><label for="movCopias">Nº de cópias</label><input type="number" id="movCopias" min="1" max="50" value="1"></div>
             </div>
             <div class="acoes">
@@ -632,7 +632,7 @@
             </div>
             <div class="row">
                 <div class="form-group"><label for="etOrient">Orientação</label>
-                    <select id="etOrient" onchange="atualizarPreview()"><option value="paisagem">A5 horizontal</option><option value="retrato">A5 vertical</option></select></div>
+                    <select id="etOrient" onchange="atualizarPreview()"><option value="retrato">A5 vertical</option><option value="paisagem">A5 horizontal</option></select></div>
                 <div class="form-group"><label for="etCopias">Nº de cópias</label><input type="number" id="etCopias" min="1" max="50" value="1"></div>
             </div>
             <p class="nota">Fornecedor, lote e localização vêm preenchidos com os do último movimento de entrada do artigo; pode alterá-los.</p>
@@ -657,7 +657,7 @@
             <h2 id="reimpTitulo">🖨️ Reimprimir etiqueta</h2>
             <div id="reimpResumo"></div>
             <div class="row">
-                <div class="form-group"><label for="reimpOrient">Orientação</label><select id="reimpOrient"><option value="paisagem">A5 horizontal</option><option value="retrato">A5 vertical</option></select></div>
+                <div class="form-group"><label for="reimpOrient">Orientação</label><select id="reimpOrient"><option value="retrato">A5 vertical</option><option value="paisagem">A5 horizontal</option></select></div>
                 <div class="form-group"><label for="reimpCopias">Nº de cópias</label><input type="number" id="reimpCopias" min="1" max="50" value="1"></div>
             </div>
             <div class="acoes"><button class="btn" onclick="confirmarReimpressao()">🖨️ Imprimir</button><button class="btn cinza" onclick="fecharReimpressao()">Cancelar</button></div>
