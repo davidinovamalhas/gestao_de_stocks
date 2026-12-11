@@ -225,6 +225,18 @@
     #reimpEtiqueta .ficha-card { width:min(100%, 460px); background:#fff; border-radius:14px; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,.3); }
     #reimpEtiqueta h2 { margin:0 0 10px; font-size:20px; color:#2c3e50; }
     #reimpResumo { background:#f4f6f9; border-radius:8px; padding:10px 12px; margin-bottom:12px; line-height:1.5; font-size:14px; }
+    #leitorQr { display:none; position:fixed; inset:0; z-index:1300; background:#000; flex-direction:column; }
+    #leitorQr.visivel { display:flex; }
+    #leitorQr video { flex:1; width:100%; min-height:0; object-fit:cover; background:#000; }
+    #leitorQr .leitor-moldura { position:absolute; left:50%; top:42%; width:min(70vw,300px); aspect-ratio:1; transform:translate(-50%,-50%); border:3px solid #2ecc71; border-radius:18px; box-shadow:0 0 0 100vmax rgba(0,0,0,.45); pointer-events:none; }
+    #leitorQr .leitor-barra { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px; color:#fff; font-weight:bold; background:linear-gradient(#000a,#0000); }
+    #leitorQr .leitor-rodape { position:absolute; bottom:0; left:0; right:0; padding:16px; color:#fff; text-align:center; background:linear-gradient(#0000,#000c); }
+    #leitorQrMsg { margin-bottom:10px; font-size:15px; }
+    #leitorQr .leitor-manual { display:flex; gap:8px; max-width:420px; margin:0 auto; }
+    #leitorQr .leitor-manual input { flex:1; padding:10px; border-radius:6px; border:none; font-size:16px; }
+    #fabQr { display:none; position:fixed; right:16px; bottom:16px; z-index:900; width:62px; height:62px; border-radius:50%; border:none; background:#2c3e50; color:#fff; font-size:28px; box-shadow:0 4px 12px rgba(0,0,0,.35); cursor:pointer; }
+    .app.autenticado ~ #fabQr, #fabQr.visivel { display:block; }
+    @media print { #fabQr, #leitorQr { display:none !important; } }
     .link-artigo { background:none; border:none; padding:0; font:inherit; font-weight:bold; color:#103e62; cursor:pointer; text-align:left; text-decoration:underline dotted; }
     #editorMovimento { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:18px; }
     #editorMovimento.visivel { display:flex; }
@@ -350,6 +362,7 @@
             <input type="file" id="ficheiroLogo" accept="image/*" style="display:none" onchange="carregarLogo(this)">
         </div>
         <div class="menu-grid">
+            <button class="menu-item" onclick="abrirLeitorQr()"><span class="ico">📷</span>Ler QR<small>Abrir a ficha de um artigo pela etiqueta</small></button>
             <button class="menu-item" onclick="ir('artigos')"><span class="ico">🧶</span>Artigos<small>Lista, categorias e novos artigos</small></button>
             <button class="menu-item" onclick="ir('movimentos')"><span class="ico">🔄</span>Movimentos<small>Entradas e saídas</small></button>
             <button class="menu-item" onclick="ir('inventario')"><span class="ico">📋</span>Inventário<small>Contagem e acerto de stock</small></button>
@@ -652,6 +665,16 @@
     <div id="fichaArtigo" role="dialog" aria-modal="true" aria-labelledby="fichaNome" onclick="if(event.target===this) fecharFichaArtigo()">
         <div class="ficha-card" id="fichaConteudo"></div>
     </div>
+    <div id="leitorQr" role="dialog" aria-modal="true" aria-label="Ler QR code">
+        <div class="leitor-barra"><span>📷 Aponte à etiqueta</span><button class="btn pequeno cinza" onclick="fecharLeitorQr()">Fechar</button></div>
+        <video id="leitorVideo" playsinline muted></video>
+        <div class="leitor-moldura"></div>
+        <div class="leitor-rodape">
+            <div id="leitorQrMsg">A iniciar a câmara...</div>
+            <div class="leitor-manual"><input type="text" id="leitorManual" placeholder="Ou escreva o código do artigo" onkeydown="if(event.key==='Enter') leitorManualOk()"><button class="btn" onclick="leitorManualOk()">Abrir</button></div>
+        </div>
+    </div>
+    <button id="fabQr" type="button" aria-label="Ler QR code" title="Ler QR code" onclick="abrirLeitorQr()">📷</button>
     <div id="reimpEtiqueta" role="dialog" aria-modal="true" aria-labelledby="reimpTitulo" onclick="if(event.target===this) fecharReimpressao()">
         <div class="ficha-card">
             <h2 id="reimpTitulo">🖨️ Reimprimir etiqueta</h2>
@@ -1913,6 +1936,91 @@
             </div>`;
         document.getElementById('fichaArtigo').classList.add('visivel');
     }
+
+    /* ---------- LEITOR DE QR (câmara) ---------- */
+    let leitorStream = null, leitorTimer = null, leitorDetector = null, leitorCanvas = null, leitorAtivo = false;
+    function carregarJsQR() {
+        if (window.jsQR) return Promise.resolve();
+        return new Promise((ok, falha) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+            sc.onload = ok; sc.onerror = () => falha(new Error('Não foi possível carregar o leitor de QR.'));
+            document.head.appendChild(sc);
+        });
+    }
+    function leitorMsg(t) { document.getElementById('leitorQrMsg').textContent = t; }
+    async function abrirLeitorQr() {
+        document.getElementById('leitorQr').classList.add('visivel');
+        document.getElementById('leitorManual').value = '';
+        leitorMsg('A iniciar a câmara...');
+        leitorAtivo = true;
+        try {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Este browser não permite usar a câmara (é preciso HTTPS).');
+            leitorStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+            if (!leitorAtivo) { fecharLeitorQr(); return; }
+            const v = document.getElementById('leitorVideo');
+            v.srcObject = leitorStream; await v.play();
+            leitorDetector = null;
+            if ('BarcodeDetector' in window) {
+                try { leitorDetector = new BarcodeDetector({ formats: ['qr_code', 'code_128'] }); } catch (e) { leitorDetector = null; }
+            }
+            if (!leitorDetector) await carregarJsQR();
+            leitorMsg('Aponte a câmara ao QR da etiqueta');
+            leitorTimer = setInterval(leitorLer, 250);
+        } catch (err) {
+            console.warn(err);
+            const negado = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+            leitorMsg(negado ? 'Sem acesso à câmara. Permita o acesso nas definições do browser ou escreva o código abaixo.' : (err.message || 'Não foi possível abrir a câmara.') + ' Pode escrever o código abaixo.');
+        }
+    }
+    async function leitorLer() {
+        const v = document.getElementById('leitorVideo');
+        if (!leitorAtivo || !v.videoWidth) return;
+        try {
+            let texto = '';
+            if (leitorDetector) {
+                const r = await leitorDetector.detect(v);
+                if (r.length) texto = r[0].rawValue;
+            } else if (window.jsQR) {
+                leitorCanvas = leitorCanvas || document.createElement('canvas');
+                const esc = Math.min(1, 640 / v.videoWidth);
+                leitorCanvas.width = Math.round(v.videoWidth * esc); leitorCanvas.height = Math.round(v.videoHeight * esc);
+                const cx = leitorCanvas.getContext('2d', { willReadFrequently: true });
+                cx.drawImage(v, 0, 0, leitorCanvas.width, leitorCanvas.height);
+                const r = jsQR(cx.getImageData(0, 0, leitorCanvas.width, leitorCanvas.height).data, leitorCanvas.width, leitorCanvas.height, { inversionAttempts: 'dontInvert' });
+                if (r) texto = r.data;
+            }
+            if (texto) await leitorResultado(texto);
+        } catch (e) { /* frame sem código */ }
+    }
+    // Aceita o endereço do QR (?artigo=ID&lote=X), o formato antigo artigo:ID;lote:X ou só o código/ID do artigo
+    function interpretarCodigoArtigo(texto) {
+        const t = String(texto || '').trim();
+        if (!t) return null;
+        try { const u = new URL(t), id = u.searchParams.get('artigo'); if (id) return { id, lote: u.searchParams.get('lote') }; } catch (e) {}
+        const m = t.match(/^artigo:([^;]+)(?:;lote:(.*))?$/i);
+        if (m) return { id: m[1], lote: m[2] || null };
+        return { id: t, lote: null };
+    }
+    let leitorUltimo = '', leitorUltimoTempo = 0;
+    async function leitorResultado(texto) {
+        if (texto === leitorUltimo && Date.now() - leitorUltimoTempo < 3000) return;
+        leitorUltimo = texto; leitorUltimoTempo = Date.now();
+        const c = interpretarCodigoArtigo(texto);
+        if (!c) return;
+        if (!cacheStock.length) await carregarDados();
+        if (!artigoPorId(c.id)) { leitorMsg('Código não reconhecido: ' + String(texto).slice(0, 60)); return; }
+        fecharLeitorQr();
+        abrirFichaArtigo(c.id, c.lote);
+    }
+    function leitorManualOk() { const v = document.getElementById('leitorManual').value; if (v.trim()) { leitorUltimo = ''; leitorResultado(v); } }
+    function fecharLeitorQr() {
+        leitorAtivo = false;
+        clearInterval(leitorTimer); leitorTimer = null;
+        if (leitorStream) { leitorStream.getTracks().forEach(t => t.stop()); leitorStream = null; }
+        const v = document.getElementById('leitorVideo'); if (v) v.srcObject = null;
+        document.getElementById('leitorQr').classList.remove('visivel');
+    }
     function fecharFichaArtigo() { document.getElementById('fichaArtigo').classList.remove('visivel'); }
     function fichaIr(acao, id, tipo) {
         fecharFichaArtigo();
@@ -1921,7 +2029,7 @@
         else if (acao === 'editar') { ir('artigos'); editarArtigo(id); }
         else if (acao === 'etiqueta') { ir('etiquetas'); document.getElementById('etArtigo').value = String(id); etPreencher(); atualizarPreview(); }
     }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharFichaArtigo(); fecharReimpressao(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharFichaArtigo(); fecharReimpressao(); fecharLeitorQr(); } });
     function htmlEtiqueta(a, opts) {
         const orient = opts.orientacao === 'retrato' ? 'retrato' : 'paisagem';
         const qtd = opts.quantidade != null ? opts.quantidade : (Number(a.stock_atual) || 0);
