@@ -204,6 +204,23 @@
     .production-return-box.visible { display:block; }
     .tipo-retorno, .tipo-consumo { color:#b9770e; font-weight:bold; }
 
+    #fichaArtigo { display:none; position:fixed; inset:0; z-index:1100; background:rgba(0,0,0,.5); align-items:flex-end; justify-content:center; padding:0; }
+    #fichaArtigo.visivel { display:flex; }
+    #fichaArtigo .ficha-card { width:min(100%, 640px); max-height:92vh; overflow:auto; background:#fff; border-radius:16px 16px 0 0; padding:18px 18px 22px; box-shadow:0 -8px 30px rgba(0,0,0,.25); }
+    @media (min-width: 700px) { #fichaArtigo { align-items:center; padding:18px; } #fichaArtigo .ficha-card { border-radius:14px; } }
+    #fichaArtigo .ficha-topo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    #fichaArtigo h2 { margin:0; font-size:22px; color:#2c3e50; }
+    #fichaArtigo .ficha-stock { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; }
+    #fichaArtigo .ficha-stock div { background:#f0f4f8; border:1px solid #dde3ea; border-radius:10px; padding:10px; text-align:center; font-size:12px; color:#555; }
+    #fichaArtigo .ficha-stock b { display:block; font-size:22px; color:#2c3e50; }
+    #fichaArtigo .ficha-stock .zero b { color:#c0392b; }
+    #fichaArtigo .ficha-dados { font-size:14px; color:#444; line-height:1.6; }
+    #fichaArtigo table { font-size:13px; margin:6px 0 10px; }
+    #fichaArtigo tr.lote-qr td { background:#fff8cf; }
+    #fichaArtigo .ficha-titulo { font-weight:bold; color:#2c3e50; margin-top:12px; }
+    #fichaArtigo .ficha-acoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px; }
+    #fichaArtigo .ficha-acoes .btn { padding:14px 10px; font-size:15px; }
+    .link-artigo { background:none; border:none; padding:0; font:inherit; font-weight:bold; color:#103e62; cursor:pointer; text-align:left; text-decoration:underline dotted; }
     #editorMovimento { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:18px; }
     #editorMovimento.visivel { display:flex; }
     #editorMovimento .editor-card { width:min(100%, 680px); max-height:calc(100vh - 36px); overflow:auto; background:#fff; border-radius:10px; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
@@ -627,6 +644,9 @@
 
 <!-- Área só usada na impressão -->
 <div id="areaImpressao"></div>
+    <div id="fichaArtigo" role="dialog" aria-modal="true" aria-labelledby="fichaNome" onclick="if(event.target===this) fecharFichaArtigo()">
+        <div class="ficha-card" id="fichaConteudo"></div>
+    </div>
 
 <script>
     // URL RAIZ do projeto + chave pública (publishable/anon)
@@ -969,7 +989,7 @@
         lista.forEach(a => {
             const p = Number(a.preco) || 0, armazem = Number(a.stock_atual) || 0, prod = Math.max(0, stockProducaoArtigo(a.id)), total = armazem + prod, zero = total <= 0;
             const lotesComStock = lotesDoArtigo(a.id).length;
-            h += `<tr id="linha-artigo-${esc(a.id)}" ${zero ? 'class="stock-zero"' : ''}><td><b>${esc(a.artigo)}</b></td><td>${tagCat(a)}</td><td>${esc(a.unidade || 'Un')}</td>
+            h += `<tr id="linha-artigo-${esc(a.id)}" ${zero ? 'class="stock-zero"' : ''}><td><button type="button" class="link-artigo" onclick="abrirFichaArtigo('${esc(a.id)}')">${esc(a.artigo)}</button></td><td>${tagCat(a)}</td><td>${esc(a.unidade || 'Un')}</td>
                 <td>${p > 0 ? p.toFixed(2) + '€' : '-'}</td>
                 <td>${fmt(total)} (${lotesComStock} ${lotesComStock === 1 ? 'lote' : 'lotes'})${zero ? ' <span class="badge-zero">ESGOTADO</span>' : ''}</td>
                 <td>${htmlLocalizacaoStock(a)}</td>
@@ -1016,12 +1036,15 @@
         document.getElementById('painelArtigo').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function irMovimento(id) {
+    function irMovimento(id, tipo) {
         document.getElementById('movCat').value = '';
         preencherSelectArtigos('movArtigo', 'movCat');
         document.getElementById('movArtigo').value = String(id);
         manterArtigoMov = true;
         ir('movimentos');
+        if (tipo) { const r = document.querySelector(`input[name="movimento"][value="${tipo}"]`); if (r) r.checked = true; }
+        atualizarPainelMovimento();
+        atualizarStockMovimento();
     }
 
     async function guardarArtigo() {
@@ -1799,16 +1822,63 @@
             });
         });
     }
+    let qrJaAberto = false;
     function abrirArtigoDoQr() {
         const params = new URLSearchParams(window.location.search), id = params.get('artigo');
-        if (!id || !sessaoAtual || !artigoPorId(id)) return;
-        const linha = document.getElementById('linha-artigo-' + String(id));
-        if (linha) {
-            linha.classList.add('linha-qr-destino');
-            linha.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            setTimeout(() => linha.classList.remove('linha-qr-destino'), 4500);
-        }
+        if (!id || qrJaAberto || !sessaoAtual || !artigoPorId(id)) return;
+        qrJaAberto = true;
+        abrirFichaArtigo(id, params.get('lote'));
+        try { history.replaceState(null, '', location.pathname + '#artigos'); } catch (e) {}   // evita reabrir a ficha ao atualizar a página
     }
+
+    /* ---------- FICHA DO ARTIGO (abre pelo QR da etiqueta ou ao tocar no nome do artigo) ---------- */
+    function abrirFichaArtigo(id, loteQr) {
+        const a = artigoPorId(id);
+        if (!a) { mostrarMensagem('Artigo não encontrado.', 'erro'); return; }
+        const un = esc(a.unidade || 'Un'), arm = Number(a.stock_atual) || 0, prod = Math.max(0, stockProducaoArtigo(a.id)), total = arm + prod;
+        const idq = esc(a.id), lq = osChave(loteQr);
+        const linhas = (lista, onde) => lista.map(c => `<tr class="${lq && osChave(c.lote) === lq ? 'lote-qr' : ''}"><td>${esc(c.lote || 'Sem lote')}</td><td>${esc(c.fornecedor || '-')}</td><td>${esc(onde === 'Produção' ? 'Produção' : (c.localizacao || '-'))}</td><td><b>${fmt(c.quantidade)} ${un}</b></td></tr>`).join('');
+        const camArm = camadasStockArtigo(a.id), camProd = camadasProducaoArtigo(a.id);
+        const tabela = (camArm.length || camProd.length)
+            ? `<div class="ficha-titulo">Stock por lote</div><div class="table-wrap"><table><tr><th>Lote</th><th>Fornecedor</th><th>Localização</th><th>Qtd</th></tr>${linhas(camArm, 'Armazém')}${linhas(camProd, 'Produção')}</table></div>`
+            : '<p class="nota">Sem stock em nenhum lote.</p>';
+        document.getElementById('fichaConteudo').innerHTML = `
+            <div class="ficha-topo"><div><h2 id="fichaNome">${esc(a.artigo)}</h2>${a.categoria ? `<span class="tag">${esc(a.categoria)}</span>` : ''}</div>
+                <button class="btn pequeno cinza" onclick="fecharFichaArtigo()">Fechar</button></div>
+            <div class="ficha-stock">
+                <div class="${total <= 0 ? 'zero' : ''}"><b>${fmt(total)}</b>Total (${un})</div>
+                <div class="${arm <= 0 ? 'zero' : ''}"><b>${fmt(arm)}</b>Armazém</div>
+                <div><b>${fmt(prod)}</b>Produção</div>
+            </div>
+            <div class="ficha-dados">
+                ${a.fornecedor ? `<div><b>Último fornecedor:</b> ${esc(a.fornecedor)}</div>` : ''}
+                ${a.armazem ? `<div><b>Última localização:</b> ${esc(a.armazem)}</div>` : ''}
+                ${Number(a.preco) > 0 ? `<div><b>Preço:</b> ${Number(a.preco).toFixed(2)}€ / ${un}</div>` : ''}
+                ${a.observacoes ? `<div><b>Obs.:</b> ${esc(a.observacoes)}</div>` : ''}
+            </div>
+            ${tabela}
+            <div class="ficha-titulo">O que pretende fazer?</div>
+            <div class="ficha-acoes">
+                <button class="btn" onclick="fichaIr('mov','${idq}','entrada')">🟢 Entrada</button>
+                <button class="btn vermelho" onclick="fichaIr('mov','${idq}','saida')">🔴 Saída</button>
+                <button class="btn" style="background:#8e44ad" onclick="fichaIr('mov','${idq}','producao')">🟣 Saída p/ produção</button>
+                <button class="btn azul" onclick="fichaIr('mov','${idq}','entrada_producao')">🔵 Entrada da produção</button>
+                <button class="btn" style="background:#e67e22" onclick="fichaIr('mov','${idq}','consumo_producao')">🟠 Consumir em produção</button>
+                <button class="btn cinza" onclick="fichaIr('hist','${idq}')">🧾 Histórico</button>
+                <button class="btn cinza" onclick="fichaIr('editar','${idq}')">✏️ Editar artigo</button>
+                <button class="btn cinza" onclick="fichaIr('etiqueta','${idq}')">🖨️ Etiqueta</button>
+            </div>`;
+        document.getElementById('fichaArtigo').classList.add('visivel');
+    }
+    function fecharFichaArtigo() { document.getElementById('fichaArtigo').classList.remove('visivel'); }
+    function fichaIr(acao, id, tipo) {
+        fecharFichaArtigo();
+        if (acao === 'mov') irMovimento(id, tipo);
+        else if (acao === 'hist') abrirHistoricoArtigo(id);
+        else if (acao === 'editar') { ir('artigos'); editarArtigo(id); }
+        else if (acao === 'etiqueta') { ir('etiquetas'); document.getElementById('etArtigo').value = String(id); etPreencher(); atualizarPreview(); }
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharFichaArtigo(); });
     function htmlEtiqueta(a, opts) {
         const orient = opts.orientacao === 'retrato' ? 'retrato' : 'paisagem';
         const qtd = opts.quantidade != null ? opts.quantidade : (Number(a.stock_atual) || 0);
@@ -1832,7 +1902,7 @@
             </div>
             <div class="et-qtd">${rotuloQtd}: ${fmt(qtd)} ${esc(a.unidade || 'Un')}</div>
             <div class="et-rodape">
-                <div class="qr-wrap"><canvas class="qr-code" data-qr="${esc(urlQrArtigo(a))}" aria-label="QR do artigo e lote"></canvas><span class="qr-legenda">Ler para abrir<br><b>linha do artigo</b></span></div>
+                <div class="qr-wrap"><canvas class="qr-code" data-qr="${esc(urlQrArtigo(a))}" aria-label="QR do artigo e lote"></canvas><span class="qr-legenda">Ler para abrir<br><b>ficha do artigo</b></span></div>
                 <svg class="codigo" data-codigo="${esc(a.id)}"></svg>
             </div>
         </div>`;
