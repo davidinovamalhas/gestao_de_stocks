@@ -220,6 +220,11 @@
     #fichaArtigo .ficha-titulo { font-weight:bold; color:#2c3e50; margin-top:12px; }
     #fichaArtigo .ficha-acoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px; }
     #fichaArtigo .ficha-acoes .btn { padding:14px 10px; font-size:15px; }
+    #reimpEtiqueta { display:none; position:fixed; inset:0; z-index:1200; background:rgba(0,0,0,.5); align-items:center; justify-content:center; padding:18px; }
+    #reimpEtiqueta.visivel { display:flex; }
+    #reimpEtiqueta .ficha-card { width:min(100%, 460px); background:#fff; border-radius:14px; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,.3); }
+    #reimpEtiqueta h2 { margin:0 0 10px; font-size:20px; color:#2c3e50; }
+    #reimpResumo { background:#f4f6f9; border-radius:8px; padding:10px 12px; margin-bottom:12px; line-height:1.5; font-size:14px; }
     .link-artigo { background:none; border:none; padding:0; font:inherit; font-weight:bold; color:#103e62; cursor:pointer; text-align:left; text-decoration:underline dotted; }
     #editorMovimento { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:18px; }
     #editorMovimento.visivel { display:flex; }
@@ -646,6 +651,17 @@
 <div id="areaImpressao"></div>
     <div id="fichaArtigo" role="dialog" aria-modal="true" aria-labelledby="fichaNome" onclick="if(event.target===this) fecharFichaArtigo()">
         <div class="ficha-card" id="fichaConteudo"></div>
+    </div>
+    <div id="reimpEtiqueta" role="dialog" aria-modal="true" aria-labelledby="reimpTitulo" onclick="if(event.target===this) fecharReimpressao()">
+        <div class="ficha-card">
+            <h2 id="reimpTitulo">🖨️ Reimprimir etiqueta</h2>
+            <div id="reimpResumo"></div>
+            <div class="row">
+                <div class="form-group"><label for="reimpOrient">Orientação</label><select id="reimpOrient"><option value="paisagem">A5 horizontal</option><option value="retrato">A5 vertical</option></select></div>
+                <div class="form-group"><label for="reimpCopias">Nº de cópias</label><input type="number" id="reimpCopias" min="1" max="50" value="1"></div>
+            </div>
+            <div class="acoes"><button class="btn" onclick="confirmarReimpressao()">🖨️ Imprimir</button><button class="btn cinza" onclick="fecharReimpressao()">Cancelar</button></div>
+        </div>
     </div>
 
 <script>
@@ -1336,7 +1352,7 @@
         div.innerHTML = '<div class="table-wrap"><table><tr><th>Data</th><th>Artigo</th><th>Tipo</th><th>Qtd</th><th>Lote</th><th>Ações</th></tr>' +
             lista.map(m => `<tr><td>${esc(new Date(m.created_at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}</td><td><b>${esc(m.artigo || '-')}</b></td>` +
                 `<td class="tipo-${esc(m.tipo_operacao === 'producao' ? 'producao' : m.tipo)}">${esc(rotuloMov(m))}</td><td>${fmt(m.quantidade)}</td><td>${esc(m.lote || '-')}</td>` +
-                `<td><button class="btn pequeno azul" onclick="abrirEditorMovimento('${esc(m.id)}')">Editar</button></td></tr>`).join('') + '</table></div>';
+                `<td style="white-space:nowrap"><button class="btn pequeno azul" onclick="abrirEditorMovimento('${esc(m.id)}')">Editar</button> ${botaoEtiquetaMov(m, `abrirReimpressaoPorId('${esc(m.id)}')`)}</td></tr>`).join('') + '</table></div>';
     }
 
     /* ---------- MOVIMENTOS ---------- */
@@ -1455,6 +1471,33 @@
             console.error(err);
             mostrarMensagem('Erro: ' + erroTexto(err, 'não foi possível gravar o movimento.'), 'erro');
         } finally { btn.disabled = false; }
+    }
+
+    /* ---------- Reimpressão de etiquetas de movimentos já lançados ---------- */
+    let movReimpressao = null;
+    const ehEntrada = m => m && m.tipo === 'entrada';
+    function botaoEtiquetaMov(m, ref) {
+        return ehEntrada(m) ? `<button class="btn pequeno cinza" onclick="${ref}">🖨️ Etiqueta</button>` : '';
+    }
+    function abrirReimpressao(m) {
+        if (!m) { mostrarMensagem('Movimento não encontrado. Atualize a listagem.', 'erro'); return; }
+        const a = artigoPorId(m.artigo_id);
+        if (!a) { mostrarMensagem('O artigo deste movimento já não existe.', 'erro'); return; }
+        movReimpressao = m;
+        document.getElementById('reimpResumo').innerHTML = `<b>${esc(a.artigo)}</b>${a.categoria ? ' · ' + esc(a.categoria) : ''}<br>${esc(rotuloMov(m))} · <b>${fmt(m.quantidade)} ${esc(a.unidade || 'Un')}</b> · ${esc(new Date(m.created_at).toLocaleDateString('pt-PT'))}<br>Lote: ${esc(m.lote || '-')} · Fornecedor: ${esc(m.fornecedor || '-')} · Local: ${esc(m.localizacao || '-')}`;
+        document.getElementById('reimpEtiqueta').classList.add('visivel');
+    }
+    function abrirReimpressaoPorId(id) { abrirReimpressao(movimentoPorId(id)); }
+    function abrirReimpressaoPorIndice(i) { abrirReimpressao(movimentosHistoricoVisiveis[Number(i)]); }
+    function fecharReimpressao() { document.getElementById('reimpEtiqueta').classList.remove('visivel'); }
+    function confirmarReimpressao() {
+        const m = movReimpressao, a = m && artigoPorId(m.artigo_id);
+        if (!m || !a) return;
+        fecharReimpressao();
+        imprimirEtiqueta({ ...a, fornecedor: m.fornecedor, lote: m.lote, armazem: m.localizacao }, {
+            quantidade: Number(m.quantidade) || 0, movimento: 'entrada', data: m.created_at,
+            orientacao: document.getElementById('reimpOrient').value, copias: document.getElementById('reimpCopias').value
+        });
     }
 
     function imprimirEtiquetaMovimento() {
@@ -1603,8 +1646,8 @@
         const artigo = artigoPorId(id), movimentos = cacheMov.filter(m => String(m.artigo_id) === String(id)).slice().sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
         resumo.textContent = `${movimentos.length} movimento(s) registado(s) · artigo: ${artigo?.artigo || '-'}`;
         if (!movimentos.length) { div.innerHTML = '<p class="alerta-vazio">Este artigo ainda não tem movimentos.</p>'; return; }
-        let h = '<div class="table-wrap"><table class="history-list"><tr><th>Data</th><th>Tipo de movimento</th><th>Quantidade</th><th>Lote</th><th>Fornecedor</th><th>Máquina</th><th>Encomenda</th><th>Observações</th></tr>';
-        movimentos.forEach(m => { h += `<tr><td>${esc(new Date(m.created_at).toLocaleString('pt-PT', {dateStyle:'short', timeStyle:'short'}))}</td><td class="tipo-${esc(m.tipo_operacao === 'producao' ? 'producao' : m.tipo)}">${esc(rotuloMov(m))}</td><td>${fmt(m.quantidade)} ${esc(artigo?.unidade || '')}</td><td>${esc(m.lote || '-')}</td><td>${esc(m.fornecedor || '-')}</td><td>${esc(m.maquina_producao || '-')}</td><td>${esc(m.ordem_producao || '-')}</td><td>${esc(m.observacoes || '-')}</td></tr>`; });
+        let h = '<div class="table-wrap"><table class="history-list"><tr><th>Data</th><th>Tipo de movimento</th><th>Quantidade</th><th>Lote</th><th>Fornecedor</th><th>Máquina</th><th>Encomenda</th><th>Observações</th><th></th></tr>';
+        movimentos.forEach(m => { h += `<tr><td>${esc(new Date(m.created_at).toLocaleString('pt-PT', {dateStyle:'short', timeStyle:'short'}))}</td><td class="tipo-${esc(m.tipo_operacao === 'producao' ? 'producao' : m.tipo)}">${esc(rotuloMov(m))}</td><td>${fmt(m.quantidade)} ${esc(artigo?.unidade || '')}</td><td>${esc(m.lote || '-')}</td><td>${esc(m.fornecedor || '-')}</td><td>${esc(m.maquina_producao || '-')}</td><td>${esc(m.ordem_producao || '-')}</td><td>${esc(m.observacoes || '-')}</td><td>${botaoEtiquetaMov(m, `abrirReimpressaoPorId('${esc(m.id)}')`)}</td></tr>`; });
         div.innerHTML = h + '</table></div>';
     }
 
@@ -1627,7 +1670,7 @@
                     <td>${m.tipo === 'ajuste' && q > 0 ? '+' : ''}${fmt(q)}</td>
                     <td>${m.stock_antes == null ? '-' : fmt(m.stock_antes) + ' → ' + fmt(m.stock_depois)}</td>
                     <td>${esc(m.fornecedor || '-')}</td><td>${esc(m.lote || '-')}</td><td>${esc(m.localizacao || '-')}</td>
-                    <td style="white-space:nowrap"><button class="btn pequeno azul" onclick="abrirEditorMovimentoPorIndice(${indiceMov})">Editar</button> <button class="btn pequeno vermelho" onclick="eliminarMovimentoPorIndice(${indiceMov})">Eliminar</button></td></tr>`;
+                    <td style="white-space:nowrap"><button class="btn pequeno azul" onclick="abrirEditorMovimentoPorIndice(${indiceMov})">Editar</button> ${botaoEtiquetaMov(m, `abrirReimpressaoPorIndice(${indiceMov})`)} <button class="btn pequeno vermelho" onclick="eliminarMovimentoPorIndice(${indiceMov})">Eliminar</button></td></tr>`;
             });
             div.innerHTML = h + '</table></div>';
             return;
@@ -1878,13 +1921,13 @@
         else if (acao === 'editar') { ir('artigos'); editarArtigo(id); }
         else if (acao === 'etiqueta') { ir('etiquetas'); document.getElementById('etArtigo').value = String(id); etPreencher(); atualizarPreview(); }
     }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharFichaArtigo(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharFichaArtigo(); fecharReimpressao(); } });
     function htmlEtiqueta(a, opts) {
         const orient = opts.orientacao === 'retrato' ? 'retrato' : 'paisagem';
         const qtd = opts.quantidade != null ? opts.quantidade : (Number(a.stock_atual) || 0);
         const rotuloQtd = opts.movimento === 'entrada' && opts.quantidade != null ? 'ENTRADA'
                         : opts.movimento === 'saida' && opts.quantidade != null ? 'SAÍDA' : 'QUANTIDADE';
-        const data = new Date().toLocaleDateString('pt-PT');
+        const data = (opts.data ? new Date(opts.data) : new Date()).toLocaleDateString('pt-PT');
         return `<div class="etiqueta ${orient}">
             <div class="et-topo">
                 <img src="${esc(logoEtiqueta())}" alt="" onerror="this.style.display='none'">
