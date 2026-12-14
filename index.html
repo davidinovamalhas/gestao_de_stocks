@@ -2586,6 +2586,7 @@ var qrcode = function() {
     .mais-grid button span { font-size: 28px; }
     #mensagem { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3000; width: max-content; max-width: min(92vw, 680px); box-shadow: 0 6px 20px rgba(0,0,0,.25); border-radius: 8px; padding: 10px 14px; margin: 0; }
     #mensagem:not(.ok):not(.erro) { display: none; }
+    td.mob-extra { display: none; }
     .card.lista td:last-child { white-space: normal !important; min-width: 190px; }
     @media print { #navPrincipal, .cmd, .sheet, #mensagem { display: none !important; } }
     /* Tabelas em ecrã estreito: cada linha passa a ser um cartão */
@@ -2601,6 +2602,20 @@ var qrcode = function() {
         table.resp td:last-child { justify-content: flex-start; flex-wrap: wrap; padding-top: 8px !important; }
         table.resp td input { max-width: 120px; }
         table.resp tr.os-grupo td { display: block; }
+        /* Listagem de stock no telemóvel: artigo, stock total, Armazém/Produção e lotes com localização */
+        #tabelaListagem table.stock-list.resp td:not(:first-child):not([data-label="Stock total"]):not(.mob-extra) { display: none; }
+        #tabelaListagem table.stock-list.resp td.mob-extra { display: block; padding-top: 6px !important; text-align: left; }
+        #tabelaListagem table.stock-list.resp td.mob-extra::before { display: none; }
+        #tabelaListagem table.stock-list.resp td:last-child { display: block; }
+        #tabelaListagem table.stock-list.resp tr { padding: 12px; }
+        .mob-pills { display: flex; gap: 8px; width: 100%; }
+        .mob-pills > div { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: #e8f4ec; color: #1e6b3a; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+        .mob-pills > div + div { background: #f1e8f7; color: #6c3483; }
+        .mob-pills b { font-size: 15px; }
+        .mob-lotes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .mob-lotes .tag { font-size: 12px; }
+        .tag.tag-arm { background: #dceaf6; color: #103e62; }
+        .tag.tag-prod { background: #ecdff4; color: #6c3483; }
         /* Artigos no telemóvel: só artigo, preço e stock total (o resto está na ficha, ao tocar) */
         #tabelaArtigos table.resp td[data-label="Categoria"], #tabelaArtigos table.resp td[data-label="Und"], #tabelaArtigos table.resp td[data-label="Localização"], #tabelaArtigos table.resp td:last-child { display: none; }
         #tabelaArtigos table.resp tr { cursor: pointer; padding: 12px; }
@@ -3622,6 +3637,19 @@ var qrcode = function() {
             return `<span class="tag"><b>${esc(x.lote)}</b>: ${fmt(x.quantidade)} · ${esc(locais.join(' · '))}</span>`;
         }).join('') + '</div>' : '<span class="nota">Sem lotes registados</span>';
     }
+    // Resumo para o telemóvel: Armazém / Produção em duas caixas e lotes com localização (cor diferente para Produção)
+    function htmlResumoMovel(a, arm, prod) {
+        const un = esc(a.unidade || 'Un'), vistos = new Set(), tags = [];
+        camadasStockArtigo(a.id).forEach(c => {
+            const t = [c.lote || 'Sem lote', c.localizacao].filter(Boolean).join(' · ');
+            if (!vistos.has('a' + t)) { vistos.add('a' + t); tags.push(`<span class="tag tag-arm">${esc(t)}</span>`); }
+        });
+        camadasProducaoArtigo(a.id).forEach(c => {
+            const t = (c.lote || 'Sem lote') + ' · Prod.';
+            if (!vistos.has('p' + t)) { vistos.add('p' + t); tags.push(`<span class="tag tag-prod">${esc(t)}</span>`); }
+        });
+        return `<div class="mob-pills"><div>Armazém <b>${fmt(arm)} ${un}</b></div><div>Produção <b>${fmt(prod)} ${un}</b></div></div>` + (tags.length ? `<div class="mob-lotes">${tags.join('')}</div>` : '');
+    }
     function chaveCamada(fornecedor, lote, localizacao) {
         return [fornecedor, lote, localizacao].map(v => String(v || '').trim().toLowerCase()).join('||');
     }
@@ -4152,7 +4180,7 @@ var qrcode = function() {
             h += `<tr ${zero ? 'class="stock-zero"' : ''}><td><b>${esc(a.artigo)}</b></td><td>${tagCat(a)}</td><td>${esc(a.unidade || 'Un')}</td>
                 <td>${p > 0 ? p.toFixed(2) + '€' : '-'}</td>
                 <td>${fmt(total)}${zero ? ' <span class="badge-zero">ESGOTADO</span>' : ''}</td><td>${fmt(s)} ${esc(a.unidade || 'Un')}</td><td>${fmt(prod)} ${esc(a.unidade || 'Un')}</td><td>${htmlLotes(a.id, 'listDataInicio', 'listDataFim')}</td>
-                <td>${htmlValoresCamada(a.id, 'fornecedor')}</td><td>${htmlValoresCamada(a.id, 'localizacao')}</td><td>${esc(a.observacoes || '-')}</td></tr>`;
+                <td>${htmlValoresCamada(a.id, 'fornecedor')}</td><td>${htmlValoresCamada(a.id, 'localizacao')}</td><td>${esc(a.observacoes || '-')}</td><td class="mob-extra">${htmlResumoMovel(a, s, prod)}</td></tr>`;
         });
         div.innerHTML = h + '</table></div>';
     }
