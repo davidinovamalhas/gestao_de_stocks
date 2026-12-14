@@ -2538,6 +2538,70 @@ var qrcode = function() {
     #fabQr { display:none; position:fixed; right:16px; bottom:16px; z-index:900; width:62px; height:62px; border-radius:50%; border:none; background:#2c3e50; color:#fff; font-size:28px; box-shadow:0 4px 12px rgba(0,0,0,.35); cursor:pointer; }
     .app.autenticado ~ #fabQr, #fabQr.visivel { display:block; }
     @media print { #fabQr, #leitorQr { display:none !important; } }
+
+    /* ===================== VERSÃO 2: navegação, barras de comando, quadros e filtros ===================== */
+    :root { --cmd-top: 0px; }
+    .app { padding-bottom: 92px; }
+    #pg-artigos > .topbar, #pg-movimentos > .topbar, #pg-inventario > .topbar, #pg-listagens > .topbar, #pg-outros > .topbar, #pg-outros-listagens > .topbar { display: none; }
+    #navPrincipal { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: #2c3e50; box-shadow: 0 -3px 12px rgba(0,0,0,.25); padding-bottom: env(safe-area-inset-bottom); }
+    #navPrincipal button { flex: 1; background: none; border: none; color: #b8c7d6; padding: 8px 2px 7px; font-size: 11px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; border-top: 3px solid transparent; }
+    #navPrincipal button .ico { font-size: 21px; line-height: 1.1; }
+    #navPrincipal button.ativo { color: #fff; border-top-color: #2ecc71; background: rgba(255,255,255,.08); }
+    @media (min-width: 900px) {
+        :root { --cmd-top: 64px; }
+        .app { padding-bottom: 28px; }
+        #navPrincipal { position: sticky; top: 0; bottom: auto; border-radius: 12px; margin: 0 0 10px; box-shadow: 0 4px 10px rgba(0,0,0,.15); overflow: hidden; }
+        #navPrincipal button { flex-direction: row; justify-content: center; gap: 8px; font-size: 15px; padding: 13px 6px; border-top: none; border-bottom: 3px solid transparent; }
+        #navPrincipal button.ativo { border-bottom-color: #2ecc71; }
+        #fabQr { bottom: 22px; }
+    }
+    @media (max-width: 899px) { #fabQr { bottom: 78px; } }
+    .cmd { position: sticky; top: var(--cmd-top); z-index: 60; background: #f4f6f9; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0 10px; }
+    .cmd .cmd-titulo { font-size: 19px; font-weight: bold; color: #2c3e50; white-space: nowrap; }
+    .cmd .cmd-titulo small { font-weight: normal; font-size: 13px; color: #7f8c8d; margin-left: 4px; }
+    .cmd .cmd-busca { flex: 1 1 200px; min-width: 140px; }
+    .cmd .cmd-busca input { padding: 9px 12px; }
+    .cmd .btn { padding: 9px 13px; font-size: 14px; white-space: nowrap; }
+    .cmd .cmd-seg { display: inline-flex; border: 1px solid #b8cde0; border-radius: 8px; overflow: hidden; }
+    .cmd .cmd-seg button { border: none; background: #e3edf6; color: #103e62; padding: 9px 12px; font-size: 14px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .cmd .cmd-seg button.ativo { background: #103e62; color: #fff; }
+    @media (max-width: 640px) { .cmd .cmd-busca { order: 9; flex: 1 1 100%; } .cmd .cmd-titulo { flex: 1; } }
+    .badge-f { display: none; background: #e74c3c; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 5px; }
+    .filtros { display: none; background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,.06); }
+    .filtros.aberto { display: block; }
+    .filtros .row { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+    .filtros .nota { margin: 6px 0 2px; }
+    .card.lista { padding: 0; overflow: hidden; }
+    .card.lista .nota-topo { padding: 10px 14px 0; }
+    .card.lista .os-resumo { padding: 0 14px; }
+    .card.lista table { margin: 0; }
+    .sheet { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.5); align-items: flex-end; justify-content: center; }
+    .sheet.visivel { display: flex; }
+    .sheet-card { width: min(100%, 780px); max-height: 94vh; overflow: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 16px 18px 22px; box-shadow: 0 -8px 30px rgba(0,0,0,.3); }
+    @media (min-width: 700px) { .sheet { align-items: center; padding: 18px; } .sheet-card { border-radius: 14px; } }
+    .sheet-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; position: sticky; top: -16px; background: #fff; padding: 4px 0 8px; z-index: 2; }
+    .sheet-topo h2 { margin: 0; font-size: 20px; color: #2c3e50; }
+    .mais-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .mais-grid button { background: #f0f4f8; border: 1px solid #dde3ea; border-radius: 12px; padding: 16px 10px; font-size: 15px; font-weight: bold; color: #2c3e50; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: inherit; }
+    .mais-grid button span { font-size: 28px; }
+    #mensagem { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3000; width: max-content; max-width: min(92vw, 680px); box-shadow: 0 6px 20px rgba(0,0,0,.25); border-radius: 8px; padding: 10px 14px; margin: 0; }
+    #mensagem:not(.ok):not(.erro) { display: none; }
+    .card.lista td:last-child { white-space: normal !important; min-width: 190px; }
+    @media print { #navPrincipal, .cmd, .sheet, #mensagem { display: none !important; } }
+    /* Tabelas em ecrã estreito: cada linha passa a ser um cartão */
+    @media (max-width: 700px) {
+        .lista .table-wrap { overflow: visible !important; }
+        table.resp, table.resp tbody { display: block; width: 100% !important; min-width: 0 !important; }
+        table.resp tr.th-row { display: none; }
+        table.resp tr { display: block; padding: 10px 12px; border-bottom: 1px solid #e5eaf0; }
+        table.resp td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 3px 0 !important; border: none !important; text-align: right; width: auto !important; min-width: 0 !important; white-space: normal !important; }
+        table.resp td::before { content: attr(data-label); font-weight: bold; color: #7f8c8d; font-size: 12px; text-align: left; flex: none; max-width: 40%; }
+        table.resp td:first-child { display: block; text-align: left; font-size: 16px; }
+        table.resp td:first-child::before, table.resp td:last-child::before { display: none; }
+        table.resp td:last-child { justify-content: flex-start; flex-wrap: wrap; padding-top: 8px !important; }
+        table.resp td input { max-width: 120px; }
+        table.resp tr.os-grupo td { display: block; }
+    }
     .link-artigo { background:none; border:none; padding:0; font:inherit; font-weight:bold; color:#103e62; cursor:pointer; text-align:left; text-decoration:underline dotted; }
     #editorMovimento { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:18px; }
     #editorMovimento.visivel { display:flex; }
@@ -2656,6 +2720,27 @@ var qrcode = function() {
     <div id="barraUtilizador"><span id="utilizadorAtual"></span><button class="btn cinza pequeno" onclick="terminarSessao()">Terminar sessão</button></div>
     <div id="mensagem" role="status"></div>
 
+    <nav id="navPrincipal" aria-label="Navegação principal">
+        <button data-pg="inicio" onclick="ir('inicio')"><span class="ico">🏠</span>Início</button>
+        <button data-pg="artigos" onclick="ir('artigos')"><span class="ico">🧶</span>Artigos</button>
+        <button data-pg="movimentos" onclick="ir('movimentos')"><span class="ico">🔄</span>Movimentos</button>
+        <button data-pg="inventario" onclick="ir('inventario')"><span class="ico">📋</span>Inventário</button>
+        <button data-pg="listagens" onclick="ir('listagens')"><span class="ico">📊</span>Listagens</button>
+        <button data-pg="mais" onclick="abrirSheet('sheetMais')"><span class="ico">⋯</span>Mais</button>
+    </nav>
+    <div class="sheet" id="sheetMais" onclick="if(event.target===this) fecharSheet('sheetMais')">
+        <div class="sheet-card">
+            <div class="sheet-topo"><h2>Mais opções</h2><button class="btn pequeno cinza" onclick="fecharSheet('sheetMais')">Fechar</button></div>
+            <div class="mais-grid">
+                <button onclick="ir('historico-artigo')"><span>🧾</span>Histórico por artigo</button>
+                <button onclick="ir('etiquetas')"><span>🖨️</span>Etiquetas</button>
+                <button onclick="ir('outros')"><span>🧵</span>Outros Stocks de Fios e Malhas</button>
+                <button onclick="ir('outros-listagens')"><span>📑</span>Listagens · Outros Stocks</button>
+                <button onclick="fecharSheet('sheetMais'); abrirLeitorQr()"><span>📷</span>Ler QR</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ============ MENU INICIAL ============ -->
     <section id="pg-inicio" class="pagina ativa">
         <div class="home-header">
@@ -2679,15 +2764,19 @@ var qrcode = function() {
 
     <!-- ============ ARTIGOS ============ -->
     <section id="pg-artigos" class="pagina">
-        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">🧶 Artigos</span></div>
-        <div class="card">
-            <div class="barra-lista">
-                <button class="btn grande" id="btnNovoArtigo" onclick="abrirFormArtigo()">➕ Inserir novo artigo</button>
-                <span class="nota">Verifique primeiro na lista abaixo se o artigo já existe.</span>
-            </div>
+        <div class="cmd">
+            <span class="cmd-titulo">🧶 Artigos <small id="cntArtigos"></small></span>
+            <div class="cmd-busca"><input type="search" id="pesqArtigos" placeholder="🔎 Pesquisar artigo ou categoria..." oninput="renderArtigos()"></div>
+            <button class="btn cinza" onclick="limparFiltrosArtigos()">✕ Limpar filtros</button>
+            <button class="btn" id="btnNovoArtigo" onclick="abrirFormArtigo()">➕ Novo</button>
+        </div>
+        <div id="chipsFiltro" style="display:none"></div>
+        <select id="artFiltroCat" style="display:none" onchange="renderArtigos(); desenharChips();"></select>
+        <div class="card lista"><div id="tabelaArtigos"></div></div>
 
-            <div class="painel" id="painelArtigo" style="display:none">
-                <h2 id="tituloFormArtigo">Novo artigo</h2>
+        <div class="sheet" id="painelArtigo" onclick="if(event.target===this) fecharFormArtigo()">
+            <div class="sheet-card">
+                <div class="sheet-topo"><h2 id="tituloFormArtigo">Novo artigo</h2><button class="btn pequeno cinza" onclick="fecharFormArtigo()">Fechar</button></div>
                 <input type="hidden" id="artId">
                 <div class="row">
                     <div class="form-group"><label for="artNome">Nome do artigo *</label><input type="text" id="artNome" maxlength="120" placeholder="Ex: Algodão penteado"></div>
@@ -2708,16 +2797,9 @@ var qrcode = function() {
                     <button class="btn" id="btnGuardarArtigo" onclick="guardarArtigo()">Guardar artigo</button>
                     <button class="btn cinza" onclick="fecharFormArtigo()">Cancelar</button>
                 </div>
+            
+                <p class="nota">Verifique primeiro na lista se o artigo já existe.</p>
             </div>
-
-            <h2>Artigos existentes</h2>
-            <div class="nota">Categorias (toque para filtrar a lista):</div>
-            <div class="chips" id="chipsFiltro"></div>
-            <div class="row">
-                <div><label for="pesqArtigos">Pesquisar</label><input type="search" id="pesqArtigos" placeholder="🔎 Nome ou categoria..." oninput="renderArtigos()"></div>
-                <div><label for="artFiltroCat">Categoria</label><select id="artFiltroCat" onchange="renderArtigos(); desenharChips();"></select></div>
-            </div>
-            <div id="tabelaArtigos"></div>
         </div>
     </section>
 
@@ -2737,9 +2819,27 @@ var qrcode = function() {
 
     <!-- ============ MOVIMENTOS ============ -->
     <section id="pg-movimentos" class="pagina">
-        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">🔄 Movimentos</span></div>
-        <div class="card">
-            <h2>Registar entrada ou saída</h2>
+        <div class="cmd">
+            <span class="cmd-titulo">🔄 Movimentos <small id="cntMov"></small></span>
+            <div class="cmd-busca"><input type="search" id="movPesq" placeholder="🔎 Artigo, lote, fornecedor..." oninput="renderUltimosMovimentos()"></div>
+            <button class="btn cinza" data-filtros-btn data-alvo="f-mov" onclick="toggleFiltros('f-mov')">⚙️ Filtros<span class="badge-f"></span></button>
+            <button class="btn" onclick="novoMovimento()">➕ Novo movimento</button>
+        </div>
+        <div class="filtros" id="f-mov">
+            <div class="row">
+                <div><label for="movFiltroTipo">Tipo</label><select id="movFiltroTipo" data-filtro onchange="renderUltimosMovimentos()">
+                    <option value="">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="producao">Saídas para produção</option>
+                    <option value="entrada_producao">Entradas da produção</option><option value="consumo_producao">Consumos em produção</option><option value="ajuste">Ajustes de inventário</option></select></div>
+                <div><label for="movDataDe">Data inicial</label><input type="date" id="movDataDe" data-filtro onchange="renderUltimosMovimentos()"></div>
+                <div><label for="movDataAte">Data final</label><input type="date" id="movDataAte" data-filtro onchange="renderUltimosMovimentos()"></div>
+            </div>
+            <div class="acoes"><button class="btn pequeno cinza" onclick="limparFiltros('f-mov')">Limpar filtros</button></div>
+        </div>
+        <div class="card lista"><div id="movUltimos"></div></div>
+
+        <div class="sheet" id="sheetMov" onclick="if(event.target===this) fecharSheet('sheetMov')">
+            <div class="sheet-card">
+                <div class="sheet-topo"><h2>Novo movimento</h2><button class="btn pequeno cinza" onclick="fecharSheet('sheetMov')">Fechar</button></div>
             <p class="nota">As quantidades aceitam uma casa decimal, por exemplo: <b>202.5</b> ou <b>202,5</b>.</p>
             <div class="row">
                 <div class="form-group"><label for="movCat">Categoria</label>
@@ -2807,69 +2907,91 @@ var qrcode = function() {
                 <button class="btn azul" onclick="imprimirEtiquetaMovimento()">🖨️ Imprimir etiqueta A5</button>
             </div>
             <p class="nota">Na saída normal indique apenas a quantidade que sai do armazém. Na saída para produção indique a quantidade que sai e a quantidade que será gasta na encomenda; a diferença fica registada como inventário localizado em Produção.</p>
-        </div>
-        <div class="card">
-            <h2>Últimos movimentos</h2>
-            <p class="nota">Toque em "Editar" para corrigir a data, a quantidade, o lote ou outros dados de um movimento.</p>
-            <div id="movUltimos"></div>
+            </div>
         </div>
     </section>
 
     <!-- ============ INVENTÁRIO ============ -->
     <section id="pg-inventario" class="pagina">
-        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">📋 Inventário</span></div>
-        <div class="card">
-            <h2>Contagem de inventário</h2>
-            <p>Indique a quantidade contada. Só os artigos com diferença serão ajustados.</p>
+        <div class="cmd">
+            <span class="cmd-titulo">📋 Inventário</span>
+            <div class="cmd-busca"><input type="search" id="pesqInv" placeholder="🔎 Pesquisar..." oninput="renderInventario()"></div>
+            <button class="btn cinza" data-filtros-btn data-alvo="f-inv" onclick="toggleFiltros('f-inv')">⚙️ Filtros<span class="badge-f"></span></button>
+            <button class="btn" id="btnAplicarInv" onclick="aplicarInventario()">✔ Aplicar ajustes</button>
+            <button class="btn cinza" onclick="limparContagens()">↺ Limpar</button>
+        </div>
+        <div class="filtros" id="f-inv">
             <div class="row">
-                <div><label for="pesqInv">Pesquisar</label><input type="search" id="pesqInv" placeholder="🔎 Pesquisar..." oninput="renderInventario()"></div>
-                <div><label for="invCat">Categoria</label><select id="invCat" onchange="renderInventario()"></select></div>
+                <div><label for="invCat">Categoria</label><select id="invCat" data-filtro onchange="renderInventario()"></select></div>
+                <div><label for="invDataInicio">Data inicial</label><input type="date" id="invDataInicio" data-filtro onchange="renderInventario()"></div>
+                <div><label for="invDataFim">Data final</label><input type="date" id="invDataFim" data-filtro onchange="renderInventario()"></div>
             </div>
-            <div class="date-filter"><b>Período de pesquisa do inventário</b><div class="row" style="margin-top:8px"><div><label for="invDataInicio">Data inicial</label><input type="date" id="invDataInicio" onchange="renderInventario()"></div><div><label for="invDataFim">Data final</label><input type="date" id="invDataFim" onchange="renderInventario()"></div></div><span class="nota">As existências e os lotes são calculados com os movimentos até à data final indicada.</span></div>
+            <span class="nota">As existências e os lotes são calculados com os movimentos até à data final indicada.</span>
+            <div class="acoes"><button class="btn pequeno cinza" onclick="limparFiltros('f-inv')">Limpar filtros</button></div>
+        </div>
+        <div class="card lista">
+            <p class="nota nota-topo">Indique a quantidade contada. Só os artigos com diferença serão ajustados.</p>
             <div id="tabelaInventario"></div>
-            <div class="acoes"><button class="btn" id="btnAplicarInv" onclick="aplicarInventario()">Aplicar ajustes</button>
-            <button class="btn cinza" onclick="limparContagens()">Limpar contagens</button></div>
         </div>
     </section>
 
     <!-- ============ LISTAGENS ============ -->
     <section id="pg-listagens" class="pagina">
-        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">📊 Listagens</span></div>
-        <div class="card">
-            <h2>Listagens</h2>
+        <div class="cmd">
+            <span class="cmd-titulo">📊 Listagens</span>
+            <div class="cmd-seg"><button type="button" id="segStock" class="ativo" onclick="setModoList('stock')">Stock atual</button><button type="button" id="segHist" onclick="setModoList('historico')">Histórico</button></div>
+            <div class="cmd-busca"><input type="search" id="pesqList" placeholder="🔎 Artigo, fornecedor, lote, localização..." oninput="renderListagem()"></div>
+            <button class="btn cinza" data-filtros-btn data-alvo="f-list" onclick="toggleFiltros('f-list')">⚙️ Filtros<span class="badge-f"></span></button>
+            <button class="btn azul" onclick="exportarCSV()">⬇️ CSV</button>
+            <button class="btn cinza" onclick="imprimirListagem()">🖨️ Imprimir</button>
+        </div>
+        <div class="filtros" id="f-list">
+            <select id="listModo" style="display:none" onchange="mudarModoList()"><option value="stock">Stock atual</option><option value="historico">Histórico de movimentos</option></select>
             <div class="row">
-                <div><label for="listModo">Ver</label>
-                    <select id="listModo" onchange="mudarModoList()"><option value="stock">Stock atual</option><option value="historico">Histórico de movimentos</option></select></div>
-                <div><label for="pesqList">Pesquisar</label><input type="search" id="pesqList" placeholder="Artigo, fornecedor, lote, localização..." oninput="renderListagem()"></div>
-                <div><label for="listCat">Categoria</label><select id="listCat" onchange="renderListagem()"></select></div>
+                <div><label for="listCat">Categoria</label><select id="listCat" data-filtro onchange="renderListagem()"></select></div>
                 <div id="boxFiltroStock"><label for="filtroList">Filtro</label>
-                    <select id="filtroList" onchange="renderListagem()">
+                    <select id="filtroList" data-filtro onchange="renderListagem()">
                         <option value="todos">Todos</option><option value="esgotados">Apenas esgotados</option><option value="comstock">Apenas com stock</option>
                     </select></div>
                 <div id="boxFiltroTipo" style="display:none"><label for="filtroTipo">Tipo</label>
-                    <select id="filtroTipo" onchange="renderListagem()">
+                    <select id="filtroTipo" data-filtro onchange="renderListagem()">
                         <option value="todos">Todos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="ajuste">Ajustes de inventário</option>
                     </select></div>
+                <div><label for="listDataInicio">Data inicial</label><input type="date" id="listDataInicio" data-filtro onchange="renderListagem(); if(modoList()==='historico') carregarHistorico()"></div>
+                <div><label for="listDataFim">Data final</label><input type="date" id="listDataFim" data-filtro onchange="renderListagem(); if(modoList()==='historico') carregarHistorico()"></div>
             </div>
-            <div class="date-filter"><b>Período de pesquisa</b><div class="row" style="margin-top:8px"><div><label for="listDataInicio">Data inicial</label><input type="date" id="listDataInicio" onchange="renderListagem(); if(modoList()==='historico') carregarHistorico()"></div><div><label for="listDataFim">Data final</label><input type="date" id="listDataFim" onchange="renderListagem(); if(modoList()==='historico') carregarHistorico()"></div></div><span class="nota">No histórico, filtra os movimentos. No stock, mostra os artigos com movimentos no período e os respetivos lotes.</span></div>
-            <div id="resumoList" style="margin-top:10px;color:#555"></div>
+            <span class="nota">No histórico, filtra os movimentos. No stock, mostra os artigos com movimentos no período e os respetivos lotes.</span>
+            <div class="acoes"><button class="btn pequeno cinza" onclick="limparFiltros('f-list')">Limpar filtros</button></div>
+        </div>
+        <div class="card lista">
+            <div id="resumoList" style="padding:10px 14px 0;color:#555"></div>
             <div id="tabelaListagem"></div>
-            <div class="acoes"><button class="btn azul" onclick="exportarCSV()">⬇️ Exportar CSV</button><button class="btn cinza" onclick="imprimirListagem()">🖨️ Imprimir listagem</button></div>
         </div>
     </section>
 
     <!-- ============ OUTROS STOCKS DE FIOS E MALHAS ============ -->
     <section id="pg-outros" class="pagina">
-        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">🧵 Outros Stocks de Fios e Malhas</span></div>
-        <div class="card">
-            <p class="nota">Área independente: stocks temporários, de clientes ou sacos de fio soltos. Não entram nos stocks normais nem nos movimentos. Quando o artigo for usado, carregue em "✔ Usado" para eliminar a linha.</p>
-            <div class="barra-lista">
-                <button class="btn grande" onclick="osAbrirForm()">➕ Novo registo</button>
-                <button class="btn azul" onclick="ir('outros-listagens')">📑 Ir para as listagens</button>
-            </div>
-
-            <div class="painel" id="painelOutros" style="display:none">
-                <h2 id="osTituloForm">Novo registo</h2>
+        <div class="cmd">
+            <span class="cmd-titulo">🧵 Outros stocks <small>fios e malhas</small></span>
+            <div class="cmd-busca"><input type="search" id="osPesq" placeholder="🔎 Artigo, cliente, cor, localização..." oninput="osRender('os')"></div>
+            <button class="btn cinza" data-filtros-btn data-alvo="f-outros" onclick="toggleFiltros('f-outros')">⚙️ Filtros<span class="badge-f"></span></button>
+            <button class="btn" onclick="osAbrirForm()">➕ Novo</button>
+            <button class="btn azul" onclick="ir('outros-listagens')">📑 Listagens</button>
+        </div>
+        <div class="filtros" id="f-outros">
+            <div class="row"><div><label for="osFiltroTipo">Tipo</label><select id="osFiltroTipo" data-filtro onchange="osRender('os')"><option value="">Fios e malhas</option><option>Fio</option><option>Malha</option></select></div></div>
+            <div class="os-filtro-titulo">Cliente</div><div class="chips" id="osChipsCliente"></div>
+            <div class="os-filtro-titulo">Cor</div><div class="chips" id="osChipsCor"></div>
+            <div class="acoes"><button class="btn pequeno cinza" onclick="limparFiltros('f-outros')">Limpar filtros</button></div>
+        </div>
+        <div class="card lista">
+            <div class="os-resumo" id="osResumo" style="padding-top:10px"></div>
+            <div id="osTabela" class="os-tabela"></div>
+            <p class="nota nota-topo">Área independente do stock normal. Quando o artigo for usado, carregue em "✔ Usado" para eliminar a linha.</p>
+        </div>
+        <div class="sheet" id="painelOutros" onclick="if(event.target===this) osFecharForm()">
+            <div class="sheet-card">
+                <div class="sheet-topo"><h2 id="osTituloForm">Novo registo</h2><button class="btn pequeno cinza" onclick="osFecharForm()">Fechar</button></div>
                 <input type="hidden" id="osId">
                 <div class="row">
                     <div class="form-group"><label for="osArtigo">Artigo *</label><input type="text" id="osArtigo" list="osListaArtigos" maxlength="120" placeholder="Ex.: Algodão penteado Nm 30" autocomplete="off"></div>
@@ -2890,41 +3012,34 @@ var qrcode = function() {
                     <button class="btn" id="btnGuardarOutros" onclick="osGuardar()">Guardar</button>
                     <button class="btn cinza" onclick="osFecharForm()">Cancelar</button>
                 </div>
+            
             </div>
-
-            <h2>Stocks registados</h2>
-            <div class="row">
-                <div><label for="osPesq">Pesquisar</label><input type="search" id="osPesq" placeholder="🔎 Artigo, cliente, cor, localização..." oninput="osRender('os')"></div>
-                <div><label for="osFiltroTipo">Tipo</label><select id="osFiltroTipo" onchange="osRender('os')"><option value="">Fios e malhas</option><option>Fio</option><option>Malha</option></select></div>
-                
-            </div>
-            <div class="os-filtro-titulo">Filtrar por cliente</div>
-            <div class="chips" id="osChipsCliente"></div>
-            <div class="os-filtro-titulo">Filtrar por cor</div>
-            <div class="chips" id="osChipsCor"></div>
-            <div class="os-resumo" id="osResumo"></div>
-            <div id="osTabela" class="os-tabela"></div>
         </div>
         <datalist id="osListaArtigos"></datalist><datalist id="osListaClientes"></datalist><datalist id="osListaCores"></datalist><datalist id="osListaLocais"></datalist>
     </section>
 
     <!-- ============ LISTAGENS · OUTROS STOCKS ============ -->
     <section id="pg-outros-listagens" class="pagina">
-        <div class="topbar"><button class="btn-voltar" onclick="ir('inicio')">← Menu</button><span class="titulo">📑 Listagens · Outros Stocks de Fios e Malhas</span></div>
-        <div class="card">
-            <h2>Listagem</h2>
+        <div class="cmd">
+            <span class="cmd-titulo">📑 Listagens <small>outros stocks</small></span>
+            <div class="cmd-busca"><input type="search" id="olPesq" placeholder="🔎 Artigo, cliente, cor, localização..." oninput="osRender('ol')"></div>
+            <button class="btn cinza" data-filtros-btn data-alvo="f-outroslist" onclick="toggleFiltros('f-outroslist')">⚙️ Filtros<span class="badge-f"></span></button>
+            <button class="btn azul" onclick="osExportarCSV()">⬇️ CSV</button>
+            <button class="btn cinza" onclick="osImprimir()">🖨️ Imprimir</button>
+            <button class="btn" onclick="ir('outros')">🧵 Gerir</button>
+        </div>
+        <div class="filtros" id="f-outroslist">
             <div class="row">
-                <div><label for="olPesq">Pesquisar</label><input type="search" id="olPesq" placeholder="🔎 Artigo, cliente, cor, localização..." oninput="osRender('ol')"></div>
-                <div><label for="olFiltroTipo">Tipo</label><select id="olFiltroTipo" onchange="osRender('ol')"><option value="">Fios e malhas</option><option>Fio</option><option>Malha</option></select></div>
-                <div><label for="olAgrupar">Agrupar por</label><select id="olAgrupar" onchange="osRender(&#39;ol&#39;)"><option value="">Sem agrupamento</option><option value="cliente">Cliente</option><option value="cor">Cor</option></select></div>
+                <div><label for="olFiltroTipo">Tipo</label><select id="olFiltroTipo" data-filtro onchange="osRender('ol')"><option value="">Fios e malhas</option><option>Fio</option><option>Malha</option></select></div>
+                <div><label for="olAgrupar">Agrupar por</label><select id="olAgrupar" onchange="osRender('ol')"><option value="">Sem agrupamento</option><option value="cliente">Cliente</option><option value="cor">Cor</option></select></div>
             </div>
-            <div class="os-filtro-titulo">Filtrar por cliente</div>
-            <div class="chips" id="olChipsCliente"></div>
-            <div class="os-filtro-titulo">Filtrar por cor</div>
-            <div class="chips" id="olChipsCor"></div>
-            <div class="os-resumo" id="olResumo"></div>
+            <div class="os-filtro-titulo">Cliente</div><div class="chips" id="olChipsCliente"></div>
+            <div class="os-filtro-titulo">Cor</div><div class="chips" id="olChipsCor"></div>
+            <div class="acoes"><button class="btn pequeno cinza" onclick="limparFiltros('f-outroslist')">Limpar filtros</button></div>
+        </div>
+        <div class="card lista">
+            <div class="os-resumo" id="olResumo" style="padding-top:10px"></div>
             <div id="olTabela" class="os-tabela"></div>
-            <div class="acoes"><button class="btn azul" onclick="osExportarCSV()">⬇️ Exportar CSV</button><button class="btn cinza" onclick="osImprimir()">🖨️ Imprimir listagem</button></div>
         </div>
     </section>
 
@@ -3077,7 +3192,6 @@ var qrcode = function() {
         el.textContent = texto; el.className = tipo;
         clearTimeout(mensagemTimer);
         mensagemTimer = setTimeout(() => { el.className = ''; el.textContent = ''; }, 8000);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function erroTexto(err, padrao) {
         const m = (err && err.message) || padrao || 'erro desconhecido';
@@ -3144,6 +3258,7 @@ var qrcode = function() {
         }
         document.querySelectorAll('.pagina').forEach(p => p.classList.remove('ativa'));
         document.getElementById('pg-' + pagina).classList.add('ativa');
+        fecharTodosSheets(); atualizarNav(pagina);
         if (guardarHistorico && location.hash !== '#' + pagina) location.hash = pagina;
         window.scrollTo(0, 0);
         const independente = pagina === 'outros' || pagina === 'outros-listagens';
@@ -3321,6 +3436,7 @@ var qrcode = function() {
     function renderArtigos() {
         const lista = filtrar(filtroCat(cacheStock, document.getElementById('artFiltroCat').value), document.getElementById('pesqArtigos').value);
         const div = document.getElementById('tabelaArtigos');
+        const cntA = document.getElementById('cntArtigos'); if (cntA) cntA.textContent = lista.length + ' de ' + cacheStock.length;
         if (!lista.length) {
             div.innerHTML = cacheStock.length
                 ? '<p class="alerta-vazio">Nenhum artigo encontrado. Se não existe, use “Inserir novo artigo”.</p>'
@@ -3354,19 +3470,19 @@ var qrcode = function() {
 
     function abrirFormArtigo() {
         limparFormArtigo();
-        document.getElementById('painelArtigo').style.display = 'block';
+        abrirSheet('painelArtigo');
         document.getElementById('artNome').focus();
     }
 
     function fecharFormArtigo() {
         limparFormArtigo();
-        document.getElementById('painelArtigo').style.display = 'none';
+        fecharSheet('painelArtigo');
     }
 
     function editarArtigo(id) {
         const a = artigoPorId(id);
         if (!a) return;
-        document.getElementById('painelArtigo').style.display = 'block';
+        abrirSheet('painelArtigo');
         document.getElementById('artId').value = a.id;
         document.getElementById('artNome').value = a.artigo || '';
         document.getElementById('artCategoria').value = a.categoria || '';
@@ -3375,7 +3491,6 @@ var qrcode = function() {
         document.getElementById('artObs').value = a.observacoes || '';
         document.getElementById('tituloFormArtigo').textContent = 'Editar artigo';
         atualizarInfoCategoria();
-        document.getElementById('painelArtigo').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function irMovimento(id, tipo) {
@@ -3384,6 +3499,7 @@ var qrcode = function() {
         document.getElementById('movArtigo').value = String(id);
         manterArtigoMov = true;
         ir('movimentos');
+        abrirSheet('sheetMov');
         if (tipo) { const r = document.querySelector(`input[name="movimento"][value="${tipo}"]`); if (r) r.checked = true; }
         atualizarPainelMovimento();
         atualizarStockMovimento();
@@ -3674,12 +3790,28 @@ var qrcode = function() {
     function renderUltimosMovimentos() {
         const div = document.getElementById('movUltimos');
         if (!div) return;
-        const lista = cacheMov.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 20);
-        if (!lista.length) { div.innerHTML = '<p class="alerta-vazio">Sem movimentos.</p>'; return; }
-        div.innerHTML = '<div class="table-wrap"><table><tr><th>Data</th><th>Artigo</th><th>Tipo</th><th>Qtd</th><th>Lote</th><th>Ações</th></tr>' +
+        const q = String(document.getElementById('movPesq').value || '').trim().toLowerCase(), tipo = document.getElementById('movFiltroTipo').value,
+              de = document.getElementById('movDataDe').value, ate = document.getElementById('movDataAte').value;
+        let lista = cacheMov.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).filter(m => {
+            if (tipo && tipoEditorDoMovimento(m) !== tipo) return false;
+            const d = dataLocalISO(m.created_at);
+            if (de && d < de) return false;
+            if (ate && d > ate) return false;
+            if (q && ![m.artigo, m.categoria, m.lote, m.fornecedor, m.localizacao, m.maquina_producao, m.ordem_producao].join(' ').toLowerCase().includes(q)) return false;
+            return true;
+        });
+        const total = lista.length; lista = lista.slice(0, 100);
+        const c = document.getElementById('cntMov'); if (c) c.textContent = total > 100 ? 'últimos 100 de ' + total : total + ' movimento(s)';
+        if (!lista.length) { div.innerHTML = '<p class="alerta-vazio" style="padding:14px">Sem movimentos com estes filtros.</p>'; return; }
+        div.innerHTML = '<div class="table-wrap"><table><tr><th>Data</th><th>Artigo</th><th>Tipo</th><th>Qtd</th><th>Lote</th><th>Fornecedor</th><th>Localização</th><th>Ações</th></tr>' +
             lista.map(m => `<tr><td>${esc(new Date(m.created_at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}</td><td><b>${esc(m.artigo || '-')}</b></td>` +
-                `<td class="tipo-${esc(m.tipo_operacao === 'producao' ? 'producao' : m.tipo)}">${esc(rotuloMov(m))}</td><td>${fmt(m.quantidade)}</td><td>${esc(m.lote || '-')}</td>` +
+                `<td class="tipo-${esc(m.tipo_operacao === 'producao' ? 'producao' : m.tipo)}">${esc(rotuloMov(m))}</td><td>${fmt(m.quantidade)}</td><td>${esc(m.lote || '-')}</td><td>${esc(m.fornecedor || '-')}</td><td>${esc(m.localizacao || '-')}</td>` +
                 `<td style="white-space:nowrap"><button class="btn pequeno azul" onclick="abrirEditorMovimento('${esc(m.id)}')">Editar</button> ${botaoEtiquetaMov(m, `abrirReimpressaoPorId('${esc(m.id)}')`)}</td></tr>`).join('') + '</table></div>';
+    }
+    function novoMovimento() {
+        document.getElementById('movArtigo').value = '';
+        atualizarStockMovimento(); atualizarPainelMovimento(); definirDataMovimentoHoje();
+        abrirSheet('sheetMov');
     }
 
     /* ---------- MOVIMENTOS ---------- */
@@ -3763,6 +3895,7 @@ var qrcode = function() {
                         throw new Error('Não foi possível gravar o movimento: ' + (eM.message || 'erro desconhecido') + detalhe);
                     }
 
+                    fecharSheet('sheetMov');
                     // Se existir um ajuste de inventário posterior à data lançada, o stock tem de ser recalculado por ordem cronológica
                     if (retroativo && cacheMov.some(x => String(x.artigo_id) === String(id) && x.tipo === 'ajuste' && dataLocalISO(x.created_at) > dataMov)) await recalcularStockArtigo(id);
                     mostrarMensagem(`${entradaProducao ? 'Entrada da produção' : retorno ? 'Retorno da produção' : consumo ? 'Consumo direto da produção' : tipo === 'entrada' ? 'Entrada' : tipo === 'producao' ? 'Saída para produção' : 'Saída'} registada${retroativo ? ' com data ' + dataMov.split('-').reverse().join('/') : ''}: "${nomeCompleto(atual)}" ${fmt(stockAntes)} → ${fmt(stockDepois)}.`);
@@ -3915,8 +4048,10 @@ var qrcode = function() {
     /* ---------- LISTAGENS ---------- */
     function modoList() { return document.getElementById('listModo').value; }
 
+    function setModoList(m) { document.getElementById('listModo').value = m; mudarModoList(); }
     function mudarModoList() {
         const hist = modoList() === 'historico';
+        document.getElementById('segStock').classList.toggle('ativo', !hist); document.getElementById('segHist').classList.toggle('ativo', hist);
         document.getElementById('boxFiltroStock').style.display = hist ? 'none' : 'block';
         document.getElementById('boxFiltroTipo').style.display = hist ? 'block' : 'none';
         if (hist) carregarHistorico(); else renderListagem();
@@ -4330,7 +4465,7 @@ var qrcode = function() {
         else if (acao === 'editar') { ir('artigos'); editarArtigo(id); }
         else if (acao === 'etiqueta') { ir('etiquetas'); document.getElementById('etArtigo').value = String(id); etPreencher(); atualizarPreview(); }
     }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharFichaArtigo(); fecharReimpressao(); fecharLeitorQr(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharFichaArtigo(); fecharReimpressao(); fecharLeitorQr(); fecharTodosSheets(); } });
     function htmlEtiqueta(a, opts) {
         const orient = opts.orientacao === 'retrato' ? 'retrato' : 'paisagem';
         const qtd = opts.quantidade != null ? opts.quantidade : (Number(a.stock_atual) || 0);
@@ -4535,7 +4670,7 @@ var qrcode = function() {
 
     function osAbrirForm(r) {
         const f = osFiltro.os;
-        document.getElementById('painelOutros').style.display = 'block';
+        abrirSheet('painelOutros');
         document.getElementById('osTituloForm').textContent = r ? 'Editar registo' : 'Novo registo';
         document.getElementById('osId').value = r ? r.id : '';
         document.getElementById('osArtigo').value = r ? (r.artigo || '') : '';
@@ -4547,10 +4682,9 @@ var qrcode = function() {
         document.getElementById('osUnidade').value = r ? (r.unidade || 'Kg') : 'Kg';
         document.getElementById('osLocal').value = r ? (r.localizacao || '') : '';
         document.getElementById('osObs').value = r ? (r.observacoes || '') : '';
-        document.getElementById('painelOutros').scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById('osArtigo').focus();
     }
-    function osFecharForm() { document.getElementById('painelOutros').style.display = 'none'; document.getElementById('osId').value = ''; }
+    function osFecharForm() { fecharSheet('painelOutros'); document.getElementById('osId').value = ''; }
     function osEditar(id) { const r = osDados.find(x => String(x.id) === String(id)); if (r) osAbrirForm(r); }
 
     async function osGuardar() {
@@ -4604,6 +4738,61 @@ var qrcode = function() {
         document.getElementById('estiloPagina').textContent = '@page { size: A4 landscape; margin: 10mm; }';
         setTimeout(() => window.print(), 250);
     }
+
+
+    /* ---------- VERSÃO 2: quadros (sheets), filtros e navegação ---------- */
+    function abrirSheet(id) { const el = document.getElementById(id); if (el) el.classList.add('visivel'); }
+    function fecharSheet(id) { const el = document.getElementById(id); if (el) el.classList.remove('visivel'); }
+    function fecharTodosSheets() { document.querySelectorAll('.sheet.visivel').forEach(e => e.classList.remove('visivel')); }
+    function toggleFiltros(id) { const el = document.getElementById(id); if (el) el.classList.toggle('aberto'); }
+    function contarFiltrosPainel(id) {
+        const el = document.getElementById(id); if (!el) return 0;
+        let n = 0;
+        el.querySelectorAll('[data-filtro]').forEach(i => { if (i.tagName === 'SELECT' ? i.selectedIndex > 0 : !!i.value) n++; });
+        if (id === 'f-outros') n += (osFiltro.os.cliente ? 1 : 0) + (osFiltro.os.cor ? 1 : 0);
+        if (id === 'f-outroslist') n += (osFiltro.ol.cliente ? 1 : 0) + (osFiltro.ol.cor ? 1 : 0);
+        return n;
+    }
+    function atualizarBadgesFiltros() {
+        document.querySelectorAll('[data-filtros-btn]').forEach(btn => {
+            const n = contarFiltrosPainel(btn.dataset.alvo), b = btn.querySelector('.badge-f');
+            if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+        });
+    }
+    function limparFiltros(id) {
+        const el = document.getElementById(id); if (!el) return;
+        el.querySelectorAll('[data-filtro]').forEach(i => {
+            if (i.tagName === 'SELECT') i.selectedIndex = 0; else i.value = '';
+            i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        if (id === 'f-outros') { osFiltro.os.cliente = ''; osFiltro.os.cor = ''; osRender('os'); }
+        if (id === 'f-outroslist') { osFiltro.ol.cliente = ''; osFiltro.ol.cor = ''; osRender('ol'); }
+        atualizarBadgesFiltros();
+    }
+    // Marca as tabelas das listas e copia o cabeçalho para cada célula (para o modo "cartões" no telemóvel)
+    function responsivizarTabelas() {
+        document.querySelectorAll('.card.lista table').forEach(t => {
+            const linhas = t.querySelectorAll('tr'); if (!linhas.length) return;
+            const cab = [...linhas[0].children].map(c => c.textContent.trim());
+            linhas[0].classList.add('th-row'); t.classList.add('resp');
+            for (let i = 1; i < linhas.length; i++) [...linhas[i].children].forEach((c, k) => { if (c.tagName === 'TD' && !c.hasAttribute('colspan') && !c.dataset.label) c.dataset.label = cab[k] || ''; });
+        });
+    }
+    function limparFiltrosArtigos() {
+        document.getElementById('pesqArtigos').value = '';
+        document.getElementById('artFiltroCat').value = '';
+        renderArtigos(); desenharChips();
+    }
+    function atualizarNav(pagina) {
+        const principais = ['inicio', 'artigos', 'movimentos', 'inventario', 'listagens'], alvo = principais.includes(pagina) ? pagina : 'mais';
+        document.querySelectorAll('#navPrincipal button').forEach(b => b.classList.toggle('ativo', b.dataset.pg === alvo));
+    }
+    // Atualiza as etiquetas dos botões "Filtros" sempre que uma lista é desenhada
+    ['renderArtigos', 'renderListagem', 'renderInventario', 'renderUltimosMovimentos', 'osRender'].forEach(nome => {
+        const f = window[nome];
+        window[nome] = function (...args) { const r = f.apply(this, args); atualizarBadgesFiltros(); responsivizarTabelas(); return r; };
+    });
+    document.addEventListener('change', e => { if (e.target.closest && e.target.closest('.filtros')) atualizarBadgesFiltros(); });
 
     /* ---------- Arranque ---------- */
     desenharLogo();
