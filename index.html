@@ -3526,9 +3526,10 @@ var qrcode = function() {
             const chave = chaveCamada(fornecedor, lote, localizacao);
             if (!mapa.has(chave)) mapa.set(chave, { chave, fornecedor, lote, localizacao, quantidade: 0 });
             const camada = mapa.get(chave);
-            const q = Number(m.quantidade_producao) || Number(m.quantidade) || 0;
-            if (op === 'producao') camada.quantidade += q;
-            else camada.quantidade -= q;
+            // Mesma regra do stock em Produção: numa saída para produção só a sobra (quantidade_producao) fica em Produção.
+            // Se a sobra for 0 (tudo gasto), não pode recorrer à quantidade total da saída.
+            if (op === 'producao') camada.quantidade += Number(m.quantidade_producao) || 0;
+            else camada.quantidade -= Number(m.quantidade_producao) || Number(m.quantidade) || 0;
         });
         return [...mapa.values()].filter(c => c.quantidade > 0.0000001).sort((a,b) => (a.lote || '').localeCompare(b.lote || '', 'pt-PT', {numeric:true}));
     }
