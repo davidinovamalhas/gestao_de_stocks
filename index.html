@@ -2855,78 +2855,6 @@ var qrcode = function() {
         </div>
         <div class="card lista"><div id="movUltimos"></div></div>
 
-        <div class="sheet" id="sheetMov" onclick="if(event.target===this) fecharSheet('sheetMov')">
-            <div class="sheet-card">
-                <div class="sheet-topo"><h2>Novo movimento</h2><button class="btn pequeno cinza" onclick="fecharSheet('sheetMov')">Fechar</button></div>
-            <p class="nota">As quantidades aceitam uma casa decimal, por exemplo: <b>202.5</b> ou <b>202,5</b>.</p>
-            <div class="row">
-                <div class="form-group"><label for="movCat">Categoria</label>
-                    <select id="movCat" onchange="preencherSelectArtigos('movArtigo','movCat')"></select></div>
-                <div class="form-group"><label for="movArtigo">Artigo</label><select id="movArtigo"></select></div>
-            </div>
-            <div class="row">
-                <div class="form-group">
-                    <label>Tipo de movimento</label>
-                    <div class="radio-group">
-                        <label><input type="radio" name="movimento" value="entrada" checked onchange="atualizarPainelMovimento()"> 🟢 Entrada</label>
-                        <label><input type="radio" name="movimento" value="saida" onchange="atualizarPainelMovimento()"> 🔴 Saída</label>
-                        <label><input type="radio" name="movimento" value="producao" onchange="atualizarPainelMovimento()"> 🟣 Saída para produção</label>
-                        <label><input type="radio" name="movimento" value="entrada_producao" onchange="atualizarPainelMovimento()"> 🔵 Entrada da produção</label>
-                        <label><input type="radio" name="movimento" value="consumo_producao" onchange="atualizarPainelMovimento()"> 🟠 Consumir stock em produção</label>
-                    </div>
-                </div>
-                <div class="form-group"><label id="movQtdLabel" for="movQtd">Quantidade a sair do armazém</label><input type="number" id="movQtd" min="0" step="0.1" value="1" oninput="atualizarProjecaoMovimento()"></div>
-                <div class="form-group"><label for="movData">Data do movimento</label><input type="date" id="movData"><div class="nota" style="margin-top:4px">Pode indicar uma data anterior.</div></div>
-                <div class="form-group"><label>Stock disponível (orientação)</label><div id="movStockAtual" class="stock-protegido" aria-readonly="true">Selecione um artigo<small>Campo protegido — não editável</small></div></div>
-            </div>
-            <div class="production-return-box" id="painelRetornoProducao">
-                <label class="check"><input type="checkbox" id="movFioProducao" onchange="atualizarPainelMovimento()"> Fio da produção (retornar para o armazém)</label>
-                <div class="nota">Ao confirmar, retira a quantidade do stock em Produção e lança-a novamente no stock do armazém.</div>
-            </div>
-            <div class="production-box" id="painelEntradaProducao">
-                <div class="row">
-                    <div class="form-group"><label for="movEntradaMaquina">Máquina de origem</label><input type="text" id="movEntradaMaquina" maxlength="120" placeholder="Ex.: Teares 02"></div>
-                    <div class="form-group"><label for="movEntradaEncomenda">Encomenda / ordem de produção</label><input type="text" id="movEntradaEncomenda" maxlength="80" placeholder="Ex.: ENC-2026-014"></div>
-                </div>
-                <label class="check"><input type="checkbox" id="movEsgotarProducao" onchange="atualizarProjecaoMovimento()"> Esgotar o stock deste lote em Produção (fica a 0)</label>
-                <div class="nota">Ao esgotar, pode indicar uma quantidade superior à registada em Produção: a Produção fica a 0 e o armazém recebe a quantidade indicada.</div>
-                <div class="nota">Indique a máquina e a encomenda de onde veio o fio. Sem a opção de esgotar, só é retirada da Produção a quantidade colocada no armazém e o restante continua em Produção.</div>
-            </div>
-            <div class="production-box" id="painelProducao">
-                <div class="row">
-                    <div class="form-group"><label for="movEncomenda">Encomenda / ordem de produção</label><input type="text" id="movEncomenda" maxlength="80" placeholder="Ex.: ENC-2026-014"></div>
-                    <div class="form-group"><label for="movMaquina">Máquina</label><input type="text" id="movMaquina" maxlength="120" placeholder="Ex.: Teares 02"></div>
-                    <div class="form-group"><label for="movQtdGasta">Quantidade a gastar na encomenda</label><input type="number" id="movQtdGasta" min="0" step="0.1" value="1" oninput="atualizarProjecaoMovimento()"></div>
-                    <div class="form-group"><label>Diferença mantida em produção</label><div id="movSobraAuto" class="stock-protegido" aria-readonly="true">Selecione um artigo<small>Calculada: sai do armazém − gasta na encomenda</small></div></div>
-                </div>
-                <div class="form-group"><label for="movObsProducao">Observações da produção</label><textarea id="movObsProducao" rows="2" maxlength="500" placeholder="Outras indicações sobre a produção"></textarea></div>
-                <div id="movProjecao" class="nota"></div><div class="nota"><b>Regra:</b> o stock do armazém diminui pela quantidade que sai; a diferença entre saída e consumo fica em Produção.</div>
-            </div>
-            <div class="row">
-                <div class="form-group"><label for="movFornecedor">Fornecedor</label><input type="text" id="movFornecedor" list="listaFornecedores" maxlength="120" placeholder="Ex: Fornecedor A" autocomplete="off"></div>
-                <div class="form-group"><label for="movLote">Lote</label><input type="text" id="movLote" list="listaLotesMovimento" maxlength="60" placeholder="Ex: L2410-03" autocomplete="off" onchange="validarLoteMovimento()"></div>
-                <div class="form-group"><label for="movLocal">Localização</label><input type="text" id="movLocal" list="listaLocalizacoes" maxlength="120" placeholder="Ex: Corredor 2 · Prateleira B" autocomplete="off"></div>
-            </div>
-            <div class="camada-box" id="movCamadaBox">
-                <label for="movCamada">Stock por fornecedor, lote e localização</label>
-                <select id="movCamada" onchange="selecionarCamadaMovimento()"><option value="">Selecione a origem do stock</option></select>
-                <div class="nota" style="margin-top:6px">Nas saídas, escolha a camada de stock. A quantidade disponível é controlada por esta combinação.</div>
-            </div>
-            <div class="form-group">
-                <label class="check"><input type="checkbox" id="movImprimirAuto"> Imprimir etiqueta A5 com QR do artigo/lote depois de confirmar</label>
-            </div>
-            <div class="row">
-                <div class="form-group"><label for="movOrient">Orientação da etiqueta</label>
-                    <select id="movOrient"><option value="retrato">A5 vertical</option><option value="paisagem">A5 horizontal</option></select></div>
-                <div class="form-group"><label for="movCopias">Nº de cópias</label><input type="number" id="movCopias" min="1" max="50" value="1"></div>
-            </div>
-            <div class="acoes">
-                <button id="btnConfirmar" class="btn" onclick="confirmarMovimento()">Confirmar lançamento</button>
-                <button class="btn azul" onclick="imprimirEtiquetaMovimento()">🖨️ Imprimir etiqueta A5</button>
-            </div>
-            <p class="nota">Na saída normal indique apenas a quantidade que sai do armazém. Na saída para produção indique a quantidade que sai e a quantidade que será gasta na encomenda; a diferença fica registada como inventário localizado em Produção.</p>
-            </div>
-        </div>
     </section>
 
     <!-- ============ INVENTÁRIO ============ -->
@@ -3111,6 +3039,78 @@ var qrcode = function() {
         </div>
     </div>
     <button id="fabQr" type="button" aria-label="Ler QR code" title="Ler QR code" onclick="abrirLeitorQr()">📷</button>
+        <div class="sheet" id="sheetMov" onclick="if(event.target===this) fecharSheet('sheetMov')">
+            <div class="sheet-card">
+                <div class="sheet-topo"><h2>Novo movimento</h2><button class="btn pequeno cinza" onclick="fecharSheet('sheetMov')">Fechar</button></div>
+            <p class="nota">As quantidades aceitam uma casa decimal, por exemplo: <b>202.5</b> ou <b>202,5</b>.</p>
+            <div class="row">
+                <div class="form-group"><label for="movCat">Categoria</label>
+                    <select id="movCat" onchange="preencherSelectArtigos('movArtigo','movCat')"></select></div>
+                <div class="form-group"><label for="movArtigo">Artigo</label><select id="movArtigo"></select></div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>Tipo de movimento</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="movimento" value="entrada" checked onchange="atualizarPainelMovimento()"> 🟢 Entrada</label>
+                        <label><input type="radio" name="movimento" value="saida" onchange="atualizarPainelMovimento()"> 🔴 Saída</label>
+                        <label><input type="radio" name="movimento" value="producao" onchange="atualizarPainelMovimento()"> 🟣 Saída para produção</label>
+                        <label><input type="radio" name="movimento" value="entrada_producao" onchange="atualizarPainelMovimento()"> 🔵 Entrada da produção</label>
+                        <label><input type="radio" name="movimento" value="consumo_producao" onchange="atualizarPainelMovimento()"> 🟠 Consumir stock em produção</label>
+                    </div>
+                </div>
+                <div class="form-group"><label id="movQtdLabel" for="movQtd">Quantidade a sair do armazém</label><input type="number" id="movQtd" min="0" step="0.1" value="1" oninput="atualizarProjecaoMovimento()"></div>
+                <div class="form-group"><label for="movData">Data do movimento</label><input type="date" id="movData"><div class="nota" style="margin-top:4px">Pode indicar uma data anterior.</div></div>
+                <div class="form-group"><label>Stock disponível (orientação)</label><div id="movStockAtual" class="stock-protegido" aria-readonly="true">Selecione um artigo<small>Campo protegido — não editável</small></div></div>
+            </div>
+            <div class="production-return-box" id="painelRetornoProducao">
+                <label class="check"><input type="checkbox" id="movFioProducao" onchange="atualizarPainelMovimento()"> Fio da produção (retornar para o armazém)</label>
+                <div class="nota">Ao confirmar, retira a quantidade do stock em Produção e lança-a novamente no stock do armazém.</div>
+            </div>
+            <div class="production-box" id="painelEntradaProducao">
+                <div class="row">
+                    <div class="form-group"><label for="movEntradaMaquina">Máquina de origem</label><input type="text" id="movEntradaMaquina" maxlength="120" placeholder="Ex.: Teares 02"></div>
+                    <div class="form-group"><label for="movEntradaEncomenda">Encomenda / ordem de produção</label><input type="text" id="movEntradaEncomenda" maxlength="80" placeholder="Ex.: ENC-2026-014"></div>
+                </div>
+                <label class="check"><input type="checkbox" id="movEsgotarProducao" onchange="atualizarProjecaoMovimento()"> Esgotar o stock deste lote em Produção (fica a 0)</label>
+                <div class="nota">Ao esgotar, pode indicar uma quantidade superior à registada em Produção: a Produção fica a 0 e o armazém recebe a quantidade indicada.</div>
+                <div class="nota">Indique a máquina e a encomenda de onde veio o fio. Sem a opção de esgotar, só é retirada da Produção a quantidade colocada no armazém e o restante continua em Produção.</div>
+            </div>
+            <div class="production-box" id="painelProducao">
+                <div class="row">
+                    <div class="form-group"><label for="movEncomenda">Encomenda / ordem de produção</label><input type="text" id="movEncomenda" maxlength="80" placeholder="Ex.: ENC-2026-014"></div>
+                    <div class="form-group"><label for="movMaquina">Máquina</label><input type="text" id="movMaquina" maxlength="120" placeholder="Ex.: Teares 02"></div>
+                    <div class="form-group"><label for="movQtdGasta">Quantidade a gastar na encomenda</label><input type="number" id="movQtdGasta" min="0" step="0.1" value="1" oninput="atualizarProjecaoMovimento()"></div>
+                    <div class="form-group"><label>Diferença mantida em produção</label><div id="movSobraAuto" class="stock-protegido" aria-readonly="true">Selecione um artigo<small>Calculada: sai do armazém − gasta na encomenda</small></div></div>
+                </div>
+                <div class="form-group"><label for="movObsProducao">Observações da produção</label><textarea id="movObsProducao" rows="2" maxlength="500" placeholder="Outras indicações sobre a produção"></textarea></div>
+                <div id="movProjecao" class="nota"></div><div class="nota"><b>Regra:</b> o stock do armazém diminui pela quantidade que sai; a diferença entre saída e consumo fica em Produção.</div>
+            </div>
+            <div class="row">
+                <div class="form-group"><label for="movFornecedor">Fornecedor</label><input type="text" id="movFornecedor" list="listaFornecedores" maxlength="120" placeholder="Ex: Fornecedor A" autocomplete="off"></div>
+                <div class="form-group"><label for="movLote">Lote</label><input type="text" id="movLote" list="listaLotesMovimento" maxlength="60" placeholder="Ex: L2410-03" autocomplete="off" onchange="validarLoteMovimento()"></div>
+                <div class="form-group"><label for="movLocal">Localização</label><input type="text" id="movLocal" list="listaLocalizacoes" maxlength="120" placeholder="Ex: Corredor 2 · Prateleira B" autocomplete="off"></div>
+            </div>
+            <div class="camada-box" id="movCamadaBox">
+                <label for="movCamada">Stock por fornecedor, lote e localização</label>
+                <select id="movCamada" onchange="selecionarCamadaMovimento()"><option value="">Selecione a origem do stock</option></select>
+                <div class="nota" style="margin-top:6px">Nas saídas, escolha a camada de stock. A quantidade disponível é controlada por esta combinação.</div>
+            </div>
+            <div class="form-group">
+                <label class="check"><input type="checkbox" id="movImprimirAuto"> Imprimir etiqueta A5 com QR do artigo/lote depois de confirmar</label>
+            </div>
+            <div class="row">
+                <div class="form-group"><label for="movOrient">Orientação da etiqueta</label>
+                    <select id="movOrient"><option value="retrato">A5 vertical</option><option value="paisagem">A5 horizontal</option></select></div>
+                <div class="form-group"><label for="movCopias">Nº de cópias</label><input type="number" id="movCopias" min="1" max="50" value="1"></div>
+            </div>
+            <div class="acoes">
+                <button id="btnConfirmar" class="btn" onclick="confirmarMovimento()">Confirmar lançamento</button>
+                <button class="btn azul" onclick="imprimirEtiquetaMovimento()">🖨️ Imprimir etiqueta A5</button>
+            </div>
+            <p class="nota">Na saída normal indique apenas a quantidade que sai do armazém. Na saída para produção indique a quantidade que sai e a quantidade que será gasta na encomenda; a diferença fica registada como inventário localizado em Produção.</p>
+            </div>
+        </div>
     <div id="reimpEtiqueta" role="dialog" aria-modal="true" aria-labelledby="reimpTitulo" onclick="if(event.target===this) fecharReimpressao()">
         <div class="ficha-card">
             <h2 id="reimpTitulo">🖨️ Reimprimir etiqueta</h2>
@@ -3515,8 +3515,7 @@ var qrcode = function() {
         document.getElementById('movCat').value = '';
         preencherSelectArtigos('movArtigo', 'movCat');
         document.getElementById('movArtigo').value = String(id);
-        manterArtigoMov = true;
-        ir('movimentos');
+        definirDataMovimentoHoje();
         abrirSheet('sheetMov');
         if (tipo) { const r = document.querySelector(`input[name="movimento"][value="${tipo}"]`); if (r) r.checked = true; }
         atualizarPainelMovimento();
@@ -3947,6 +3946,7 @@ var qrcode = function() {
                     document.getElementById('movArtigo').value = '';
                     atualizarCamadasMovimento();
                     await carregarDados();
+                    ir('movimentos');
                     if (imprimir) {
                         imprimirEtiqueta(dadosEtiqueta, {
                             quantidade, movimento: tipo,
