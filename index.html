@@ -2601,6 +2601,9 @@ var qrcode = function() {
         table.resp td:last-child { justify-content: flex-start; flex-wrap: wrap; padding-top: 8px !important; }
         table.resp td input { max-width: 120px; }
         table.resp tr.os-grupo td { display: block; }
+        /* Artigos no telemóvel: só artigo, preço e stock total (o resto está na ficha, ao tocar) */
+        #tabelaArtigos table.resp td[data-label="Categoria"], #tabelaArtigos table.resp td[data-label="Und"], #tabelaArtigos table.resp td[data-label="Localização"], #tabelaArtigos table.resp td:last-child { display: none; }
+        #tabelaArtigos table.resp tr { cursor: pointer; padding: 12px; }
     }
     .link-artigo { background:none; border:none; padding:0; font:inherit; font-weight:bold; color:#103e62; cursor:pointer; text-align:left; text-decoration:underline dotted; }
     #editorMovimento { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.45); align-items:center; justify-content:center; padding:18px; }
@@ -4783,6 +4786,12 @@ var qrcode = function() {
         document.getElementById('artFiltroCat').value = '';
         renderArtigos(); desenharChips();
     }
+    // No telemóvel, tocar em qualquer ponto do cartão do artigo abre a ficha
+    document.getElementById('tabelaArtigos').addEventListener('click', e => {
+        if (!window.matchMedia('(max-width: 700px)').matches || e.target.closest('button, a, input, select')) return;
+        const tr = e.target.closest('tr[id^="linha-artigo-"]');
+        if (tr) abrirFichaArtigo(tr.id.replace('linha-artigo-', ''));
+    });
     function atualizarNav(pagina) {
         const principais = ['inicio', 'artigos', 'movimentos', 'inventario', 'listagens'], alvo = principais.includes(pagina) ? pagina : 'mais';
         document.querySelectorAll('#navPrincipal button').forEach(b => b.classList.toggle('ativo', b.dataset.pg === alvo));
